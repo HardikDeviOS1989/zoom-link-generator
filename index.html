@@ -16,7 +16,7 @@
       color: #172033;
     }
     .app {
-      width: min(100%, 920px);
+      width: min(100%, 960px);
       margin: 0 auto;
       display: grid;
       gap: 18px;
@@ -56,12 +56,13 @@
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     label { display: block; font-size: 13px; font-weight: 650; margin: 10px 0 6px; }
-    input, select {
+    input, textarea, select {
       width: 100%; border: 1px solid #d7deea; border-radius: 11px;
       padding: 11px 12px; font: inherit; font-size: 14px; background: #fff; outline: none;
     }
-    input:focus { border-color: #1769e0; box-shadow: 0 0 0 3px rgba(23,105,224,.12); }
-    .checks { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; align-items: center; }
+    textarea { min-height: 150px; resize: vertical; line-height: 1.45; }
+    input:focus, textarea:focus { border-color: #1769e0; box-shadow: 0 0 0 3px rgba(23,105,224,.12); }
+    .checks { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; align-items: center; }
     .check-item {
       display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600;
       background: #f5f8fc; border: 1px solid #e2e8f2; padding: 8px 12px; border-radius: 10px; cursor: pointer;
@@ -69,8 +70,8 @@
     .check-item input { width: auto; margin: 0; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
     button, a.btn {
-      border: 0; border-radius: 11px; padding: 11px 15px; font: inherit;
-      font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none;
+      border: 0; border-radius: 11px; padding: 10px 14px; font: inherit;
+      font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none;
       display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     }
     .primary { background: #1769e0; color: #fff; }
@@ -79,6 +80,7 @@
     .whatsapp:hover { background: #168846; }
     .secondary { background: #edf4ff; color: #1769e0; }
     .danger { background: #fff1f2; color: #be123c; }
+    .warn { background: #fef3c7; color: #92400e; }
     .pill {
       display: inline-block; padding: 3px 8px; border-radius: 999px;
       font-size: 11px; font-weight: 700; margin-right: 5px; margin-top: 4px;
@@ -87,16 +89,20 @@
     .pill-fm { background: #dcfce7; color: #166534; }
     .pill-ns { background: #e0f2fe; color: #075985; }
     .pill-vp { background: #f3e8ff; color: #6b21a8; }
-    .pill-sent { background: #e2e8f0; color: #1e293b; }
-    .member-list { display: grid; gap: 10px; margin-top: 14px; }
-    .member-item {
+    .pill-cd { background: #ffe4e6; color: #9f1239; }
+    .pill-cnt { background: #e2e8f0; color: #1e293b; }
+    .member-list, .logs-list { display: grid; gap: 10px; margin-top: 14px; }
+    .member-item, .log-item {
       border: 1px solid #e5eaf2; border-radius: 14px; padding: 12px 14px;
       display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
       background: #fafcff;
     }
     .member-left { display: flex; gap: 10px; align-items: flex-start; }
     .member-left input[type="checkbox"] { width: auto; margin-top: 4px; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #344054; word-break: break-all; }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; color: #344054; word-break: break-all; white-space: pre-wrap;
+    }
     .queue-box {
       margin-top: 14px; padding: 14px; border-radius: 14px;
       background: #f0fdf4; border: 1px solid #bbf7d0;
@@ -110,14 +116,14 @@
 </head>
 <body>
   <div class="app">
-    <!-- Top Header & Language -->
+    <!-- Header & Language -->
     <div class="card">
       <div class="top-bar">
         <div class="brand">
           <div class="logo">ZL</div>
           <div>
             <h1 id="t_title">Zoom Link Editor & Queue</h1>
-            <p class="sub" id="t_sub">Profile, member flags, custom uname rules & sequential WhatsApp sharing</p>
+            <p class="sub" id="t_sub">Dynamic NEW/D-X counter, message link extractor, closing date rule & sent link database</p>
           </div>
         </div>
         <div class="lang-switch">
@@ -132,9 +138,9 @@
       </div>
     </div>
 
-    <!-- Step 1: Login / SignUp Profile -->
+    <!-- Profile Form -->
     <section class="card" id="profileSection">
-      <h2 id="t_profileHeading">Sign Up / Login Profile</h2>
+      <h2>Sign Up / Login Profile</h2>
       <form id="profileForm">
         <div class="grid-2">
           <div>
@@ -165,23 +171,24 @@
           <input id="pUplineCode" type="text" placeholder="e.g. JAV" />
         </div>
         <div class="btn-row">
-          <button type="submit" class="primary" id="saveProfileBtn">Save & Continue</button>
+          <button type="submit" class="primary">Save & Continue</button>
         </div>
       </form>
     </section>
 
     <!-- Main Workspace -->
     <div id="workspaceSection" class="hidden">
-      <!-- Meeting Link -->
+      <!-- Message Template with Embedded Zoom Link -->
       <section class="card">
-        <h2 id="t_meetingHeading">Active Zoom Meeting Link</h2>
-        <label for="meetingInput">Zoom Meeting URL</label>
-        <input id="meetingInput" type="url" placeholder="https://zoom.us/j/123456789?pwd=..." />
+        <h2>WhatsApp Message & Zoom Link Extractor</h2>
+        <label for="messageTemplateInput">Paste full message containing Zoom link (Zoom link will be auto-detected & replaced with personalized link)</label>
+        <textarea id="messageTemplateInput" placeholder="🌿 JAV / JAGRUTI – JAYESH GROUP 🌿&#10;📲 Zoom Meeting Link:&#10;https://zoom.us/j/4455400500?pwd=..."></textarea>
+        <div class="sub" id="detectedLinkInfo" style="margin-top:8px;">Detected Zoom link: None</div>
       </section>
 
       <!-- Add / Edit Member -->
       <section class="card" style="margin-top:18px;">
-        <h2 id="t_memberHeading">Add Member & Flags</h2>
+        <h2>Add / Edit Member</h2>
         <form id="memberForm">
           <input type="hidden" id="editMemberId" />
           <div class="grid-3">
@@ -202,7 +209,7 @@
           <div class="checks">
             <label class="check-item">
               <input type="checkbox" id="mNewD1" checked />
-              <span>NEW / D-1</span>
+              <span>NEW / D-1 (Active until Family Member)</span>
             </label>
             <label class="check-item">
               <input type="checkbox" id="mFamily" />
@@ -212,6 +219,15 @@
               <input type="checkbox" id="mNasto" />
               <span>Nasto Start</span>
             </label>
+            <label class="check-item">
+              <input type="checkbox" id="mClosingFlag" />
+              <span>Closing Date</span>
+            </label>
+          </div>
+
+          <div id="closingDateBox" class="hidden" style="max-width:260px; margin-top:10px;">
+            <label for="mClosingDate">Closing Date</label>
+            <input id="mClosingDate" type="date" />
           </div>
 
           <div class="btn-row">
@@ -221,10 +237,10 @@
         </form>
       </section>
 
-      <!-- Member List & WhatsApp Queue -->
+      <!-- Member List & Queue -->
       <section class="card" style="margin-top:18px;">
         <div class="top-bar">
-          <h2 id="t_listHeading">Members & WhatsApp Queue</h2>
+          <h2>Members & WhatsApp Queue</h2>
           <div class="btn-row" style="margin-top:0;">
             <button type="button" class="secondary" id="selectAllBtn">Select All</button>
             <button type="button" class="whatsapp" id="startQueueBtn">Start WhatsApp Queue</button>
@@ -243,36 +259,67 @@
 
         <div id="memberList" class="member-list"></div>
       </section>
+
+      <!-- Sent Links Database Log -->
+      <section class="card" style="margin-top:18px;">
+        <div class="top-bar">
+          <h2>Sent Links Log (Database)</h2>
+          <button type="button" class="danger" id="clearLogsBtn">Clear Logs</button>
+        </div>
+        <div id="sentLogsList" class="logs-list"></div>
+      </section>
     </div>
   </div>
 
   <script>
     const STORAGE_KEYS = {
-      profile: 'zle_profile_v1',
-      members: 'zle_members_v1',
-      meeting: 'zle_meeting_v1',
-      lang: 'zle_lang_v1'
+      profile: 'zle_profile_v2',
+      members: 'zle_members_v2',
+      template: 'zle_template_v2',
+      sentLogs: 'zle_sent_logs_v2',
+      lang: 'zle_lang_v2'
     };
+
+    const DEFAULT_TEMPLATE = `🌿 JAV / JAGRUTI – JAYESH GROUP 🌿
+📚 સ્વાસ્થ્યની પાઠશાળા
+સાંજે 8. થી 9. PM
+સુધી** સ્વાસ્થ્યની પાઠશાળામાં આપ સૌનું હાર્દિક સ્વાગત છે.
+
+*📲 Zoom Meeting Link:*
+https://zoom.us/j/4455400500?pwd=RYUApHn0bg8jcKn20GLpJqfSr31s2a.1
+
+*Meeting ID:* 4455400500
+*Password:* 1234
+
+📌 મહત્વપૂર્ણ સૂચનાઓ:
+•⁠  ⁠✅ કેમેરો ચાલુ રાખવો.
+•⁠  ⁠📱 ફોન આડો રાખવો.
+•⁠  ⁠🎤 Mic Mute રાખવો, બોલવાનો વારો આવે ત્યારે જ Unmute કરવુ.
+•⁠  ⁠⏰ 5 મિનિટ વહેલા જોડાવાનો પ્રયત્ન કરવો.
+•⁠  ⁠🙏 આખી મિટિંગ દરમિયાન સક્રિય રીતે જોડાયેલા રહો.
+
+- *ચાલો, સ્વસ્થ જીવન તરફ એક નવું પગલું ભરીએ.* 🌿`;
 
     const i18n = {
       en: {
         title: 'Zoom Link Editor & Queue',
-        sub: 'Profile, member flags, custom uname rules & sequential WhatsApp sharing'
+        sub: 'Dynamic NEW/D-X counter, message link extractor, closing date rule & sent link database'
       },
       gu: {
         title: 'ઝૂમ લિંક એડિટર અને ક્યુ',
-        sub: 'પ્રોફાઇલ, મેમ્બર ફ્લેગ્સ, uname નિયમો અને વારાફરતી WhatsApp શેરિંગ'
+        sub: 'ડાયનેમિક NEW/D-X કાઉન્ટર, મેસેજ લિંક એક્સટ્રેક્ટર, ક્લોઝિંગ ડેટ નિયમ અને સેન્ટ લિંક ડેટાબેઝ'
       },
       hi: {
         title: 'ज़ूम लिंक एडिटर और क्यू',
-        sub: 'प्रोफ़ाइल, मेंबर फ़्लैग्स, uname नियम और क्रमवार WhatsApp शेयरिंग'
+        sub: 'डायनेमिक NEW/D-X काउंटर, मैसेज लिंक एक्सट्रैक्टर, क्लोज़िंग डेट नियम और सेंट लिंक डेटाबेस'
       }
     };
 
     let state = {
       profile: JSON.parse(localStorage.getItem(STORAGE_KEYS.profile) || 'null'),
       members: JSON.parse(localStorage.getItem(STORAGE_KEYS.members) || '[]'),
-      meeting: localStorage.getItem(STORAGE_KEYS.meeting) || '',
+      template: localStorage.getItem(STORAGE_KEYS.template) ?? DEFAULT_TEMPLATE,
+      sentLogs: JSON.parse(localStorage.getItem(STORAGE_KEYS.sentLogs) || '[]'),
       lang: localStorage.getItem(STORAGE_KEYS.lang) || 'en',
       queueIds: [],
       queueIndex: 0
@@ -280,10 +327,19 @@
 
     const el = id => document.getElementById(id);
 
+    function todayISO() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
     function saveAll() {
       localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(state.profile));
       localStorage.setItem(STORAGE_KEYS.members, JSON.stringify(state.members));
-      localStorage.setItem(STORAGE_KEYS.meeting, state.meeting);
+      localStorage.setItem(STORAGE_KEYS.template, state.template);
+      localStorage.setItem(STORAGE_KEYS.sentLogs, JSON.stringify(state.sentLogs));
       localStorage.setItem(STORAGE_KEYS.lang, state.lang);
     }
 
@@ -291,6 +347,64 @@
       const digits = (phone || '').replace(/\D+/g, '');
       if (!digits) return '';
       return digits.length === 10 ? '91' + digits : digits;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function extractZoomUrl(text) {
+      const matches = String(text || '').match(/https?:\/\/[^\s<>()"']+/gi) || [];
+      for (const candidate of matches) {
+        const cleaned = candidate.replace(/[.,;!?*]+$/, '');
+        try {
+          const u = new URL(cleaned);
+          if (/^https?:$/.test(u.protocol) && /(^|\.)zoom\.us$/i.test(u.hostname)) {
+            return u.toString();
+          }
+        } catch {}
+      }
+      return '';
+    }
+
+    // Preview day count: increments if current date > lastSentDate
+    function getPreviewDayCount(member) {
+      const baseCount = Math.max(1, Number(member.dayCount || 1));
+      if (!member.lastSentDate) return baseCount;
+      return todayISO() > member.lastSentDate ? baseCount + 1 : baseCount;
+    }
+
+    function buildUname(member) {
+      const userFirst = (state.profile?.firstName || '').trim();
+      const code = (state.profile?.uplineCode || '').trim();
+      const person = member.name.trim();
+
+      if (member.familyMember) {
+        return [person, code, userFirst].filter(Boolean).join('/');
+      }
+      const dayNum = getPreviewDayCount(member);
+      return [`NEW/D-${dayNum}`, person, userFirst].filter(Boolean).join('/');
+    }
+
+    function buildPersonalizedZoomUrl(member) {
+      const baseZoom = extractZoomUrl(state.template);
+      if (!baseZoom) return '';
+      try {
+        const u = new URL(baseZoom);
+        u.searchParams.set('uname', buildUname(member));
+        return u.toString();
+      } catch {
+        return '';
+      }
+    }
+
+    function buildPersonalizedMessage(member) {
+      const baseZoom = extractZoomUrl(state.template);
+      const customZoom = buildPersonalizedZoomUrl(member);
+      if (!baseZoom || !customZoom) return '';
+      return state.template.split(baseZoom).join(customZoom);
     }
 
     function applyLang(lang) {
@@ -315,36 +429,41 @@
         el('workspaceSection').classList.add('hidden');
         el('profileSummary').classList.add('hidden');
       }
-      el('meetingInput').value = state.meeting;
+      el('messageTemplateInput').value = state.template;
+      updateDetectedLinkInfo();
     }
 
-    function buildUname(member) {
-      const userFirst = (state.profile?.firstName || '').trim();
-      const code = (state.profile?.uplineCode || '').trim();
-      const person = member.name.trim();
-
-      // Family member removes NEW/D-1 and adds no extra FM/NS indicator
-      if (member.familyMember) {
-        return [person, code, userFirst].filter(Boolean).join('/');
-      }
-      if (member.newD1) {
-        return ['NEW/D-1', person, userFirst].filter(Boolean).join('/');
-      }
-      return [person, userFirst].filter(Boolean).join('/');
+    function updateDetectedLinkInfo() {
+      const found = extractZoomUrl(state.template);
+      el('detectedLinkInfo').textContent = found
+        ? `Detected Zoom link: ${found}`
+        : 'Detected Zoom link: None (Paste a valid zoom.us link inside the message above)';
     }
 
-    function buildZoomUrl(member) {
-      const raw = (el('meetingInput').value || state.meeting || '').trim();
-      if (!raw) return '';
-      try {
-        const u = new URL(raw);
-        if (!/^https?:$/.test(u.protocol) || !/(^|\.)zoom\.us$/i.test(u.hostname)) return '';
-        u.searchParams.set('uname', buildUname(member));
-        return u.toString();
-      } catch {
-        return '';
-      }
+    function toggleClosingDateBox() {
+      el('closingDateBox').classList.toggle('hidden', !el('mClosingFlag').checked);
     }
+
+    el('mClosingFlag').addEventListener('change', toggleClosingDateBox);
+
+    el('mFamily').addEventListener('change', () => {
+      if (el('mFamily').checked) {
+        if (!state.profile?.uplineCode?.trim()) {
+          alert('Please add your Upline Code in your Profile before marking a Family Member.');
+          el('mFamily').checked = false;
+          return;
+        }
+        el('mNewD1').checked = false;
+      } else {
+        el('mNewD1').checked = true;
+      }
+    });
+
+    el('mNewD1').addEventListener('change', () => {
+      if (el('mNewD1').checked) {
+        el('mFamily').checked = false;
+      }
+    });
 
     function renderMembers() {
       const list = el('memberList');
@@ -354,7 +473,9 @@
       }
 
       list.innerHTML = state.members.map(m => {
-        const link = buildZoomUrl(m);
+        const sends = Number(m.sendCount || 0);
+        const canAddClosing = !m.familyMember && sends >= 3;
+        const pUrl = buildPersonalizedZoomUrl(m);
         return `
           <div class="member-item">
             <div class="member-left">
@@ -362,17 +483,19 @@
               <div>
                 <strong>${escapeHtml(m.name)}</strong> <span class="sub">(${escapeHtml(m.mobile)})</span>
                 <div>
-                  ${m.newD1 && !m.familyMember ? '<span class="pill pill-new">NEW/D-1</span>' : ''}
+                  ${!m.familyMember ? `<span class="pill pill-new">NEW/D-${getPreviewDayCount(m)}</span>` : ''}
                   ${m.familyMember ? '<span class="pill pill-fm">Family Member</span>' : ''}
                   ${m.nastoStart ? '<span class="pill pill-ns">Nasto Start</span>' : ''}
                   ${m.vp ? `<span class="pill pill-vp">${escapeHtml(m.vp)}</span>` : ''}
-                  ${m.sent ? '<span class="pill pill-sent">Sent</span>' : ''}
+                  ${m.closingDate ? `<span class="pill pill-cd">Closing: ${escapeHtml(m.closingDate)}</span>` : ''}
+                  <span class="pill pill-cnt">Sent Count: ${sends}</span>
                 </div>
                 <div class="mono" style="margin-top:6px;">uname: ${escapeHtml(buildUname(m))}</div>
-                ${link ? `<div class="mono">${escapeHtml(link)}</div>` : ''}
+                ${pUrl ? `<div class="mono">${escapeHtml(pUrl)}</div>` : ''}
               </div>
             </div>
             <div class="btn-row" style="margin-top:0;">
+              ${canAddClosing ? `<button type="button" class="warn" onclick="quickClosingDate('${m.id}')">Add Closing Date</button>` : ''}
               <button type="button" class="secondary" onclick="editMember('${m.id}')">Edit</button>
               <button type="button" class="danger" onclick="deleteMember('${m.id}')">Delete</button>
             </div>
@@ -391,29 +514,37 @@
       });
     }
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, s => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[s]));
+    function renderSentLogs() {
+      const container = el('sentLogsList');
+      if (!state.sentLogs.length) {
+        container.innerHTML = '<p class="sub">No sent links recorded yet.</p>';
+        return;
+      }
+      container.innerHTML = state.sentLogs.slice(0, 30).map(log => `
+        <div class="log-item">
+          <div>
+            <strong>${escapeHtml(log.memberName)}</strong> <span class="sub">(${escapeHtml(log.mobile)})</span>
+            <div class="sub">Date: ${escapeHtml(log.sentDate)} | uname: ${escapeHtml(log.uname)}</div>
+            <div class="mono">${escapeHtml(log.generatedLink)}</div>
+          </div>
+        </div>
+      `).join('');
     }
 
-    // Family member checkbox logic: removes NEW/D-1 and requires Upline Code
-    el('mFamily').addEventListener('change', () => {
-      if (el('mFamily').checked) {
-        if (!state.profile?.uplineCode?.trim()) {
-          alert('Please add your Upline Code in your Profile before marking a Family Member.');
-          el('mFamily').checked = false;
-          return;
-        }
-        el('mNewD1').checked = false;
+    window.quickClosingDate = function(id) {
+      const m = state.members.find(x => x.id === id);
+      if (!m) return;
+      if (m.familyMember || Number(m.sendCount || 0) < 3) {
+        alert('Closing date option unlocks after at least 3 sent links for non-family members.');
+        return;
       }
-    });
-
-    el('mNewD1').addEventListener('change', () => {
-      if (el('mNewD1').checked) {
-        el('mFamily').checked = false;
+      const picked = prompt('Enter Closing Date (YYYY-MM-DD):', m.closingDate || todayISO());
+      if (picked && picked.trim()) {
+        m.closingDate = picked.trim();
+        saveAll();
+        renderMembers();
       }
-    });
+    };
 
     el('profileForm').addEventListener('submit', e => {
       e.preventDefault();
@@ -441,9 +572,10 @@
       el('profileSection').classList.remove('hidden');
     });
 
-    el('meetingInput').addEventListener('input', () => {
-      state.meeting = el('meetingInput').value.trim();
+    el('messageTemplateInput').addEventListener('input', () => {
+      state.template = el('messageTemplateInput').value;
       saveAll();
+      updateDetectedLinkInfo();
       renderMembers();
     });
 
@@ -455,22 +587,27 @@
         return;
       }
 
+      const existingId = el('editMemberId').value;
+      const existing = state.members.find(x => x.id === existingId);
+
       const payload = {
-        id: el('editMemberId').value || String(Date.now()),
+        id: existingId || String(Date.now()),
         name: el('mName').value.trim(),
         mobile: el('mMobile').value.trim(),
         vp: el('mVp').value.trim(),
         familyMember: isFamily,
-        newD1: isFamily ? false : el('mNewD1').checked,
+        newD1: !isFamily,
         nastoStart: el('mNasto').checked,
-        selected: true,
-        sent: false
+        closingDate: el('mClosingFlag').checked ? (el('mClosingDate').value || todayISO()) : (existing?.closingDate || ''),
+        dayCount: existing?.dayCount || 1,
+        lastSentDate: existing?.lastSentDate || '',
+        sendCount: existing?.sendCount || 0,
+        selected: existing ? existing.selected : true
       };
 
-      const existingIdx = state.members.findIndex(x => x.id === payload.id);
-      if (existingIdx >= 0) {
-        payload.sent = state.members[existingIdx].sent;
-        state.members[existingIdx] = payload;
+      if (existing) {
+        const idx = state.members.findIndex(x => x.id === existingId);
+        state.members[idx] = payload;
       } else {
         state.members.unshift(payload);
       }
@@ -484,6 +621,9 @@
       el('memberForm').reset();
       el('editMemberId').value = '';
       el('mNewD1').checked = true;
+      el('mClosingFlag').checked = false;
+      el('mClosingDate').value = '';
+      toggleClosingDateBox();
       el('saveMemberBtn').textContent = 'Add Member';
       el('cancelEditBtn').classList.add('hidden');
     }
@@ -498,8 +638,11 @@
       el('mMobile').value = m.mobile;
       el('mVp').value = m.vp || '';
       el('mFamily').checked = !!m.familyMember;
-      el('mNewD1').checked = m.familyMember ? false : !!m.newD1;
+      el('mNewD1').checked = !m.familyMember;
       el('mNasto').checked = !!m.nastoStart;
+      el('mClosingFlag').checked = !!m.closingDate;
+      el('mClosingDate').value = m.closingDate || '';
+      toggleClosingDateBox();
       el('saveMemberBtn').textContent = 'Update Member';
       el('cancelEditBtn').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -518,7 +661,6 @@
       renderMembers();
     });
 
-    // Sequential WhatsApp Queue
     function getCurrentQueueMember() {
       const id = state.queueIds[state.queueIndex];
       return state.members.find(m => m.id === id) || null;
@@ -530,14 +672,13 @@
         el('queueRunner').classList.add('hidden');
         return;
       }
-      const zoomUrl = buildZoomUrl(member);
-      if (!zoomUrl) {
-        alert('Please enter a valid Zoom meeting link first.');
+      const msg = buildPersonalizedMessage(member);
+      if (!msg) {
+        alert('Please paste a message containing a valid zoom.us link first.');
         el('queueRunner').classList.add('hidden');
         return;
       }
       const phone = cleanPhone(member.mobile);
-      const msg = `Hello ${member.name},\nZoom Link: ${zoomUrl}`;
       el('queueRunner').classList.remove('hidden');
       el('queueStatus').textContent = `Queue ${state.queueIndex + 1} of ${state.queueIds.length}: ${member.name} (${phone})`;
       el('queuePreview').textContent = msg;
@@ -545,13 +686,13 @@
     }
 
     el('startQueueBtn').addEventListener('click', () => {
+      if (!extractZoomUrl(state.template)) {
+        alert('No valid Zoom URL found inside the message box.');
+        return;
+      }
       const selected = state.members.filter(m => m.selected);
       if (!selected.length) {
         alert('Please select at least one member.');
-        return;
-      }
-      if (!buildZoomUrl(selected[0])) {
-        alert('Please enter a valid Zoom meeting link first.');
         return;
       }
       state.queueIds = selected.map(m => m.id);
@@ -562,21 +703,54 @@
     el('markSentNextBtn').addEventListener('click', () => {
       const member = getCurrentQueueMember();
       if (member) {
-        member.sent = true;
+        const nowDate = todayISO();
+        const generatedLink = buildPersonalizedZoomUrl(member);
+        const unameUsed = buildUname(member);
+
+        // Increment dayCount only if current date > lastSentDate for non-family members
+        if (!member.familyMember) {
+          if (!member.lastSentDate) {
+            member.dayCount = Math.max(1, Number(member.dayCount || 1));
+          } else if (nowDate > member.lastSentDate) {
+            member.dayCount = Math.max(1, Number(member.dayCount || 1)) + 1;
+          }
+        }
+
+        member.lastSentDate = nowDate;
+        member.sendCount = Number(member.sendCount || 0) + 1;
+
+        state.sentLogs.unshift({
+          id: String(Date.now()) + '_' + member.id,
+          memberId: member.id,
+          memberName: member.name,
+          mobile: member.mobile,
+          uname: unameUsed,
+          generatedLink,
+          sentDate: nowDate
+        });
+
         saveAll();
         renderMembers();
+        renderSentLogs();
       }
+
       state.queueIndex += 1;
       if (state.queueIndex < state.queueIds.length) {
         renderQueueStep();
       } else {
         el('queueRunner').classList.add('hidden');
-        alert('All selected members in the queue are completed.');
+        alert('Queue completed and sent links saved.');
       }
     });
 
     el('stopQueueBtn').addEventListener('click', () => {
       el('queueRunner').classList.add('hidden');
+    });
+
+    el('clearLogsBtn').addEventListener('click', () => {
+      state.sentLogs = [];
+      saveAll();
+      renderSentLogs();
     });
 
     document.querySelectorAll('.lang-btn').forEach(b => {
@@ -586,6 +760,7 @@
     applyLang(state.lang);
     renderProfileUI();
     renderMembers();
+    renderSentLogs();
   </script>
 </body>
 </html>
