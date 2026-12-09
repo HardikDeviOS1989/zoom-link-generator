@@ -1,278 +1,591 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0b65d8">
-  <title>Zoom Link Generator</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b65d8" />
+  <title>Zoom Link Editor & Member Queue</title>
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; padding: 24px 16px;
-      display: grid; place-items: center;
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px 14px;
       font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif;
       background: linear-gradient(145deg, #eaf3ff, #f7f9fc 55%, #eef5ff);
       color: #172033;
     }
+    .app {
+      width: min(100%, 920px);
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
     .card {
-      width: min(100%, 540px); background: #fff; border: 1px solid #e5eaf2;
-      border-radius: 24px; padding: 28px; box-shadow: 0 18px 55px rgba(25, 65, 120, .10);
+      background: #fff;
+      border: 1px solid #e5eaf2;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 14px 40px rgba(25, 65, 120, .08);
     }
     .top-bar {
-      display: flex; align-items: flex-start; justify-content: space-between;
-      gap: 12px; flex-wrap: wrap; margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .logo {
-      width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px;
-      color: white; background: #1769e0; font-size: 23px; flex-shrink: 0;
+      width: 44px; height: 44px; border-radius: 13px;
+      display: grid; place-items: center;
+      background: #1769e0; color: #fff; font-size: 20px; font-weight: 800;
     }
-    h1 { font-size: 23px; margin: 0; letter-spacing: -.4px; }
+    h1 { margin: 0; font-size: 21px; }
+    h2 { margin: 0 0 12px; font-size: 17px; }
+    .sub { margin: 4px 0 0; color: #667085; font-size: 13px; }
     .lang-switch {
       display: inline-flex; background: #f1f5fa; border: 1px solid #dce4f0;
       border-radius: 11px; padding: 3px; gap: 3px;
     }
     .lang-btn {
       border: 0; background: transparent; color: #475467; font: inherit;
-      font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 8px;
-      cursor: pointer; transition: .15s ease;
+      font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 8px; cursor: pointer;
     }
-    .lang-btn.active {
-      background: #1769e0; color: #fff; box-shadow: 0 2px 6px rgba(23, 105, 224, .25);
-    }
-    .sub { margin: 0 0 22px; color: #667085; font-size: 14px; line-height: 1.55; }
-    label { display: block; font-size: 14px; font-weight: 650; margin: 17px 0 8px; }
-    input {
-      width: 100%; border: 1px solid #d7deea; border-radius: 12px; padding: 14px;
-      font: inherit; font-size: 15px; outline: none; background: #fff;
+    .lang-btn.active { background: #1769e0; color: #fff; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    label { display: block; font-size: 13px; font-weight: 650; margin: 10px 0 6px; }
+    input, select {
+      width: 100%; border: 1px solid #d7deea; border-radius: 11px;
+      padding: 11px 12px; font: inherit; font-size: 14px; background: #fff; outline: none;
     }
     input:focus { border-color: #1769e0; box-shadow: 0 0 0 3px rgba(23,105,224,.12); }
-    .hint { color: #7b8494; font-size: 12px; margin-top: 7px; line-height: 1.45; }
-    button.main-btn, a.action {
-      width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px;
-      border: 0; border-radius: 12px; padding: 14px 16px; font: inherit;
-      font-weight: 700; font-size: 15px; cursor: pointer; text-decoration: none;
-      margin-top: 13px;
+    .checks { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; align-items: center; }
+    .check-item {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600;
+      background: #f5f8fc; border: 1px solid #e2e8f2; padding: 8px 12px; border-radius: 10px; cursor: pointer;
     }
-    .primary { color: #fff; background: #1769e0; }
+    .check-item input { width: auto; margin: 0; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button, a.btn {
+      border: 0; border-radius: 11px; padding: 11px 15px; font: inherit;
+      font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .primary { background: #1769e0; color: #fff; }
     .primary:hover { background: #0f56bd; }
-    .whatsapp { color: #fff; background: #1fa855; }
+    .whatsapp { background: #1fa855; color: #fff; }
     .whatsapp:hover { background: #168846; }
-    .secondary { color: #1769e0; background: #edf4ff; }
-    .result { margin-top: 22px; padding: 16px; border-radius: 14px; background: #f5f8fc; border: 1px solid #e6edf6; }
-    .result-title { font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: #16834a; font-weight: 800; }
-    #generated { margin: 9px 0 2px; overflow-wrap: anywhere; font-size: 13px; line-height: 1.55; color: #344054; }
-    .notice { margin-top: 18px; padding-top: 14px; border-top: 1px solid #edf0f4; color: #7b8494; font-size: 11px; line-height: 1.55; }
+    .secondary { background: #edf4ff; color: #1769e0; }
+    .danger { background: #fff1f2; color: #be123c; }
+    .pill {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; margin-right: 5px; margin-top: 4px;
+    }
+    .pill-new { background: #fef3c7; color: #92400e; }
+    .pill-fm { background: #dcfce7; color: #166534; }
+    .pill-ns { background: #e0f2fe; color: #075985; }
+    .pill-vp { background: #f3e8ff; color: #6b21a8; }
+    .pill-sent { background: #e2e8f0; color: #1e293b; }
+    .member-list { display: grid; gap: 10px; margin-top: 14px; }
+    .member-item {
+      border: 1px solid #e5eaf2; border-radius: 14px; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+      background: #fafcff;
+    }
+    .member-left { display: flex; gap: 10px; align-items: flex-start; }
+    .member-left input[type="checkbox"] { width: auto; margin-top: 4px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #344054; word-break: break-all; }
+    .queue-box {
+      margin-top: 14px; padding: 14px; border-radius: 14px;
+      background: #f0fdf4; border: 1px solid #bbf7d0;
+    }
     .hidden { display: none; }
-    @media (max-width: 460px) {
-      .card { padding: 22px 18px; border-radius: 20px; }
-      h1 { font-size: 20px; }
-      .top-bar { flex-direction: column; align-items: stretch; }
-      .lang-switch { align-self: flex-start; }
+    .badge-user { font-size: 12px; color: #1769e0; font-weight: 700; }
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="top-bar">
-      <div class="brand">
-        <div class="logo" aria-hidden="true">↗</div>
-        <h1 id="title">Zoom Link Generator</h1>
+  <div class="app">
+    <!-- Top Header & Language -->
+    <div class="card">
+      <div class="top-bar">
+        <div class="brand">
+          <div class="logo">ZL</div>
+          <div>
+            <h1 id="t_title">Zoom Link Editor & Queue</h1>
+            <p class="sub" id="t_sub">Profile, member flags, custom uname rules & sequential WhatsApp sharing</p>
+          </div>
+        </div>
+        <div class="lang-switch">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="gu">ગુજરાતી</button>
+          <button type="button" class="lang-btn" data-lang="hi">हिन्दी</button>
+        </div>
       </div>
-      <div class="lang-switch" role="group" aria-label="Language selector">
-        <button type="button" class="lang-btn active" data-lang="en">English</button>
-        <button type="button" class="lang-btn" data-lang="gu">ગુજરાતી</button>
-        <button type="button" class="lang-btn" data-lang="hi">हिन्दी</button>
+      <div id="profileSummary" class="btn-row hidden">
+        <span class="badge-user" id="activeUserText"></span>
+        <button type="button" class="secondary" id="editProfileBtn">Edit Profile</button>
       </div>
     </div>
 
-    <p class="sub" id="subtitle">Paste your meeting link, enter a name, and create a personalized link to copy or share on WhatsApp.</p>
-
-    <label for="meeting" id="labelMeeting">Zoom Meeting Link</label>
-    <input id="meeting" type="url" placeholder="https://zoom.us/j/..." autocomplete="url">
-
-    <label for="person" id="labelPerson">Person's Name</label>
-    <input id="person" type="text" placeholder="e.g. Hardik Nandha" maxlength="100" autocomplete="name">
-    <div class="hint" id="hintName">The name will be added as the <b>uname</b> parameter.</div>
-
-    <button type="button" class="main-btn primary" id="generate">Generate Zoom Link</button>
-
-    <section id="output" class="result hidden" aria-live="polite">
-      <div class="result-title" id="resultTitle">Your personalized Zoom link</div>
-      <div id="generated"></div>
-      <button type="button" class="main-btn secondary" id="copy">Copy Zoom Link</button>
-      <a class="action whatsapp" id="share" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
+    <!-- Step 1: Login / SignUp Profile -->
+    <section class="card" id="profileSection">
+      <h2 id="t_profileHeading">Sign Up / Login Profile</h2>
+      <form id="profileForm">
+        <div class="grid-2">
+          <div>
+            <label for="pFirstName">First Name *</label>
+            <input id="pFirstName" type="text" required placeholder="Hardik" />
+          </div>
+          <div>
+            <label for="pLastName">Last Name *</label>
+            <input id="pLastName" type="text" required placeholder="Nandha" />
+          </div>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label for="pMobile">Mobile No. *</label>
+            <input id="pMobile" type="tel" required placeholder="919106677157" />
+          </div>
+          <div>
+            <label for="pCity">City *</label>
+            <input id="pCity" type="text" required placeholder="Ahmedabad" />
+          </div>
+          <div>
+            <label for="pDob">DOB *</label>
+            <input id="pDob" type="date" required />
+          </div>
+        </div>
+        <div>
+          <label for="pUplineCode">Upline Code (Required when marking Family Member)</label>
+          <input id="pUplineCode" type="text" placeholder="e.g. JAV" />
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="primary" id="saveProfileBtn">Save & Continue</button>
+        </div>
+      </form>
     </section>
 
-    <div class="notice" id="noticeText">
-      This page creates the link in your browser. It does not save or send your meeting link or name to a server.
-      The <b>uname</b> parameter is included in the URL format you requested; Zoom may not use it to prefill the participant name in every app or browser. Participants may still need to enter their name when joining.
+    <!-- Main Workspace -->
+    <div id="workspaceSection" class="hidden">
+      <!-- Meeting Link -->
+      <section class="card">
+        <h2 id="t_meetingHeading">Active Zoom Meeting Link</h2>
+        <label for="meetingInput">Zoom Meeting URL</label>
+        <input id="meetingInput" type="url" placeholder="https://zoom.us/j/123456789?pwd=..." />
+      </section>
+
+      <!-- Add / Edit Member -->
+      <section class="card" style="margin-top:18px;">
+        <h2 id="t_memberHeading">Add Member & Flags</h2>
+        <form id="memberForm">
+          <input type="hidden" id="editMemberId" />
+          <div class="grid-3">
+            <div>
+              <label for="mName">Person Name *</label>
+              <input id="mName" type="text" required placeholder="Rameshbhai" />
+            </div>
+            <div>
+              <label for="mMobile">WhatsApp Mobile No. *</label>
+              <input id="mMobile" type="tel" required placeholder="919876543210" />
+            </div>
+            <div>
+              <label for="mVp">Volume Point (VP) / Note</label>
+              <input id="mVp" type="text" placeholder="e.g. 100 VP" />
+            </div>
+          </div>
+
+          <div class="checks">
+            <label class="check-item">
+              <input type="checkbox" id="mNewD1" checked />
+              <span>NEW / D-1</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="mFamily" />
+              <span>Family Member</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="mNasto" />
+              <span>Nasto Start</span>
+            </label>
+          </div>
+
+          <div class="btn-row">
+            <button type="submit" class="primary" id="saveMemberBtn">Add Member</button>
+            <button type="button" class="secondary hidden" id="cancelEditBtn">Cancel Edit</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Member List & WhatsApp Queue -->
+      <section class="card" style="margin-top:18px;">
+        <div class="top-bar">
+          <h2 id="t_listHeading">Members & WhatsApp Queue</h2>
+          <div class="btn-row" style="margin-top:0;">
+            <button type="button" class="secondary" id="selectAllBtn">Select All</button>
+            <button type="button" class="whatsapp" id="startQueueBtn">Start WhatsApp Queue</button>
+          </div>
+        </div>
+
+        <div id="queueRunner" class="queue-box hidden">
+          <div id="queueStatus" style="font-weight:700; margin-bottom:8px;"></div>
+          <div class="mono" id="queuePreview"></div>
+          <div class="btn-row">
+            <a id="openWaLink" href="#" target="_blank" rel="noopener" class="btn whatsapp">Open Next WhatsApp Chat</a>
+            <button type="button" class="primary" id="markSentNextBtn">Mark Sent & Next</button>
+            <button type="button" class="danger" id="stopQueueBtn">Stop Queue</button>
+          </div>
+        </div>
+
+        <div id="memberList" class="member-list"></div>
+      </section>
     </div>
-  </main>
+  </div>
 
   <script>
-    const translations = {
+    const STORAGE_KEYS = {
+      profile: 'zle_profile_v1',
+      members: 'zle_members_v1',
+      meeting: 'zle_meeting_v1',
+      lang: 'zle_lang_v1'
+    };
+
+    const i18n = {
       en: {
-        pageTitle: 'Zoom Link Generator',
-        title: 'Zoom Link Generator',
-        subtitle: 'Paste your meeting link, enter a name, and create a personalized link to copy or share on WhatsApp.',
-        labelMeeting: 'Zoom Meeting Link',
-        placeholderMeeting: 'https://zoom.us/j/...',
-        labelPerson: "Person's Name",
-        placeholderPerson: 'e.g. Hardik Nandha',
-        hintName: 'The name will be added as the <b>uname</b> parameter.',
-        generate: 'Generate Zoom Link',
-        resultTitle: 'Your personalized Zoom link',
-        copy: 'Copy Zoom Link',
-        copied: 'Copied!',
-        share: 'Share on WhatsApp',
-        waPrefix: 'Join Zoom Meeting:\n',
-        notice: 'This page creates the link in your browser. It does not save or send your meeting link or name to a server. The <b>uname</b> parameter is included in the URL format you requested; Zoom may not use it to prefill the participant name in every app or browser. Participants may still need to enter their name when joining.',
-        errEmptyLink: 'Please paste your Zoom meeting link.',
-        errEmptyName: "Please enter the person's name.",
-        errInvalidUrl: 'Please enter a valid Zoom URL.',
-        errNotZoom: 'Please enter a valid zoom.us meeting link.',
-        errCopy: 'Copy was blocked by your browser. Please select and copy the link manually.'
+        title: 'Zoom Link Editor & Queue',
+        sub: 'Profile, member flags, custom uname rules & sequential WhatsApp sharing'
       },
       gu: {
-        pageTitle: 'ઝૂમ લિંક જનરેટર',
-        title: 'ઝૂમ લિંક જનરેટર',
-        subtitle: 'મીટિંગ લિંક પેસ્ટ કરો, નામ લખો અને કોપી કરવા અથવા WhatsApp પર શેર કરવા માટે પર્સનલાઇઝ્ડ લિંક બનાવો.',
-        labelMeeting: 'ઝૂમ મીટિંગ લિંક',
-        placeholderMeeting: 'https://zoom.us/j/...',
-        labelPerson: 'વ્યક્તિનું નામ',
-        placeholderPerson: 'દા.ત. હાર્દિક નંદા',
-        hintName: 'નામ <b>uname</b> પેરામીટર તરીકે લિંકમાં ઉમેરાશે.',
-        generate: 'ઝૂમ લિંક બનાવો',
-        resultTitle: 'તમારી તૈયાર ઝૂમ લિંક',
-        copy: 'ઝૂમ લિંક કોપી કરો',
-        copied: 'કોપી થઈ ગઈ!',
-        share: 'WhatsApp પર શેર કરો',
-        waPrefix: 'ઝૂમ મીટિંગમાં જોડાઓ:\n',
-        notice: 'આ પેજ તમારા બ્રાઉઝરમાં જ લિંક બનાવે છે; તમારી મીટિંગ લિંક કે નામ કોઈ સર્વર પર સેવ કે મોકલવામાં આવતા નથી. <b>uname</b> પેરામીટર તમે માંગેલા URL ફોર્મેટ મુજબ ઉમેરવામાં આવે છે; દરેક એપ કે બ્રાઉઝરમાં Zoom આપમેળે નામ ભરે તે જરૂરી નથી, જોડાતી વખતે નામ લખવું પડી શકે છે.',
-        errEmptyLink: 'કૃપા કરીને ઝૂમ મીટિંગ લિંક પેસ્ટ કરો.',
-        errEmptyName: 'કૃપા કરીને વ્યક્તિનું નામ લખો.',
-        errInvalidUrl: 'કૃપા કરીને માન્ય Zoom URL દાખલ કરો.',
-        errNotZoom: 'કૃપા કરીને માન્ય zoom.us મીટિંગ લિંક દાખલ કરો.',
-        errCopy: 'તમારા બ્રાઉઝરે કોપી કરવાની મંજૂરી આપી નથી. કૃપા કરીને લિંક સિલેક્ટ કરીને મેન્યુઅલી કોપી કરો.'
+        title: 'ઝૂમ લિંક એડિટર અને ક્યુ',
+        sub: 'પ્રોફાઇલ, મેમ્બર ફ્લેગ્સ, uname નિયમો અને વારાફરતી WhatsApp શેરિંગ'
       },
       hi: {
-        pageTitle: 'ज़ूम लिंक जनरेटर',
-        title: 'ज़ूम लिंक जनरेटर',
-        subtitle: 'मीटिंग लिंक पेस्ट करें, नाम लिखें और कॉपी करने या WhatsApp पर शेयर करने के लिए पर्सनलाइज़्ड लिंक बनाएं।',
-        labelMeeting: 'ज़ूम मीटिंग लिंक',
-        placeholderMeeting: 'https://zoom.us/j/...',
-        labelPerson: 'व्यक्ति का नाम',
-        placeholderPerson: 'उदा. हार्दिक नंधा',
-        hintName: 'नाम लिंक में <b>uname</b> पैरामीटर के रूप में जुड़ जाएगा।',
-        generate: 'ज़ूम लिंक बनाएं',
-        resultTitle: 'आपका तैयार ज़ूम लिंक',
-        copy: 'ज़ूम लिंक कॉपी करें',
-        copied: 'कॉपी हो गया!',
-        share: 'WhatsApp पर शेयर करें',
-        waPrefix: 'ज़ूम मीटिंग जॉइन करें:\n',
-        notice: 'यह पेज आपके ब्राउज़र में ही लिंक बनाता है; आपका मीटिंग लिंक या नाम किसी सर्वर पर सेव या भेजा नहीं जाता है। <b>uname</b> पैरामीटर आपके द्वारा बताए गए URL फ़ॉर्मेट के अनुसार जोड़ा जाता है; हर ऐप या ब्राउज़र में Zoom अपने आप नाम भरे यह ज़रूरी नहीं है, जॉइन करते समय नाम दर्ज करना पड़ सकता है।',
-        errEmptyLink: 'कृपया ज़ूम मीटिंग लिंक पेस्ट करें।',
-        errEmptyName: 'कृपया व्यक्ति का नाम लिखें।',
-        errInvalidUrl: 'कृपया मान्य Zoom URL दर्ज करें।',
-        errNotZoom: 'कृपया मान्य zoom.us मीटिंग लिंक दर्ज करें।',
-        errCopy: 'आपके ब्राउज़र ने कॉपी करने से रोक दिया है। कृपया लिंक को चुनकर मैन्युअली कॉपी करें।'
+        title: 'ज़ूम लिंक एडिटर और क्यू',
+        sub: 'प्रोफ़ाइल, मेंबर फ़्लैग्स, uname नियम और क्रमवार WhatsApp शेयरिंग'
       }
     };
 
-    const meeting = document.getElementById('meeting');
-    const person = document.getElementById('person');
-    const output = document.getElementById('output');
-    const generatedEl = document.getElementById('generated');
-    const copyBtn = document.getElementById('copy');
-    const shareBtn = document.getElementById('share');
-    const langButtons = document.querySelectorAll('.lang-btn');
+    let state = {
+      profile: JSON.parse(localStorage.getItem(STORAGE_KEYS.profile) || 'null'),
+      members: JSON.parse(localStorage.getItem(STORAGE_KEYS.members) || '[]'),
+      meeting: localStorage.getItem(STORAGE_KEYS.meeting) || '',
+      lang: localStorage.getItem(STORAGE_KEYS.lang) || 'en',
+      queueIds: [],
+      queueIndex: 0
+    };
 
-    let currentLang = localStorage.getItem('zoomGenLang') || 'en';
-    if (!translations[currentLang]) currentLang = 'en';
-    let generatedUrl = '';
-    let isCopied = false;
+    const el = id => document.getElementById(id);
 
-    function applyLanguage(lang) {
-      currentLang = translations[lang] ? lang : 'en';
-      localStorage.setItem('zoomGenLang', currentLang);
-      const t = translations[currentLang];
+    function saveAll() {
+      localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(state.profile));
+      localStorage.setItem(STORAGE_KEYS.members, JSON.stringify(state.members));
+      localStorage.setItem(STORAGE_KEYS.meeting, state.meeting);
+      localStorage.setItem(STORAGE_KEYS.lang, state.lang);
+    }
 
-      document.documentElement.lang = currentLang;
-      document.title = t.pageTitle;
-      document.getElementById('title').textContent = t.title;
-      document.getElementById('subtitle').textContent = t.subtitle;
-      document.getElementById('labelMeeting').textContent = t.labelMeeting;
-      meeting.placeholder = t.placeholderMeeting;
-      document.getElementById('labelPerson').textContent = t.labelPerson;
-      person.placeholder = t.placeholderPerson;
-      document.getElementById('hintName').innerHTML = t.hintName;
-      document.getElementById('generate').textContent = t.generate;
-      document.getElementById('resultTitle').textContent = t.resultTitle;
-      copyBtn.textContent = isCopied ? t.copied : t.copy;
-      shareBtn.textContent = t.share;
-      document.getElementById('noticeText').innerHTML = t.notice;
+    function cleanPhone(phone) {
+      const digits = (phone || '').replace(/\D+/g, '');
+      if (!digits) return '';
+      return digits.length === 10 ? '91' + digits : digits;
+    }
 
-      if (generatedUrl) {
-        shareBtn.href = 'https://wa.me/?text=' + encodeURIComponent(t.waPrefix + generatedUrl);
-      }
-
-      langButtons.forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.lang === currentLang);
+    function applyLang(lang) {
+      state.lang = i18n[lang] ? lang : 'en';
+      saveAll();
+      el('t_title').textContent = i18n[state.lang].title;
+      el('t_sub').textContent = i18n[state.lang].sub;
+      document.querySelectorAll('.lang-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.lang === state.lang);
       });
     }
 
-    function buildLink() {
-      const t = translations[currentLang];
-      const raw = meeting.value.trim();
-      const name = person.value.trim();
-
-      if (!raw) { alert(t.errEmptyLink); meeting.focus(); return; }
-      if (!name) { alert(t.errEmptyName); person.focus(); return; }
-
-      let parsed;
-      try { parsed = new URL(raw); }
-      catch { alert(t.errInvalidUrl); meeting.focus(); return; }
-
-      if (!/^https?:$/.test(parsed.protocol) || !/(^|\.)zoom\.us$/i.test(parsed.hostname)) {
-        alert(t.errNotZoom);
-        meeting.focus(); return;
+    function renderProfileUI() {
+      if (state.profile && state.profile.firstName) {
+        el('profileSection').classList.add('hidden');
+        el('workspaceSection').classList.remove('hidden');
+        el('profileSummary').classList.remove('hidden');
+        const codePart = state.profile.uplineCode ? ` | Code: ${state.profile.uplineCode}` : '';
+        el('activeUserText').textContent = `${state.profile.firstName} ${state.profile.lastName} (${state.profile.mobile})${codePart}`;
+      } else {
+        el('profileSection').classList.remove('hidden');
+        el('workspaceSection').classList.add('hidden');
+        el('profileSummary').classList.add('hidden');
       }
-
-      parsed.searchParams.set('uname', name);
-      generatedUrl = parsed.toString();
-      generatedEl.textContent = generatedUrl;
-      shareBtn.href = 'https://wa.me/?text=' + encodeURIComponent(t.waPrefix + generatedUrl);
-      output.classList.remove('hidden');
+      el('meetingInput').value = state.meeting;
     }
 
-    langButtons.forEach(btn => {
-      btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
-    });
+    function buildUname(member) {
+      const userFirst = (state.profile?.firstName || '').trim();
+      const code = (state.profile?.uplineCode || '').trim();
+      const person = member.name.trim();
 
-    document.getElementById('generate').addEventListener('click', buildLink);
+      // Family member removes NEW/D-1 and adds no extra FM/NS indicator
+      if (member.familyMember) {
+        return [person, code, userFirst].filter(Boolean).join('/');
+      }
+      if (member.newD1) {
+        return ['NEW/D-1', person, userFirst].filter(Boolean).join('/');
+      }
+      return [person, userFirst].filter(Boolean).join('/');
+    }
 
-    copyBtn.addEventListener('click', async () => {
-      if (!generatedUrl) return;
-      const t = translations[currentLang];
+    function buildZoomUrl(member) {
+      const raw = (el('meetingInput').value || state.meeting || '').trim();
+      if (!raw) return '';
       try {
-        await navigator.clipboard.writeText(generatedUrl);
-        isCopied = true;
-        copyBtn.textContent = t.copied;
-        setTimeout(() => {
-          isCopied = false;
-          copyBtn.textContent = translations[currentLang].copy;
-        }, 1800);
+        const u = new URL(raw);
+        if (!/^https?:$/.test(u.protocol) || !/(^|\.)zoom\.us$/i.test(u.hostname)) return '';
+        u.searchParams.set('uname', buildUname(member));
+        return u.toString();
       } catch {
-        alert(t.errCopy);
+        return '';
+      }
+    }
+
+    function renderMembers() {
+      const list = el('memberList');
+      if (!state.members.length) {
+        list.innerHTML = '<p class="sub">No members added yet.</p>';
+        return;
+      }
+
+      list.innerHTML = state.members.map(m => {
+        const link = buildZoomUrl(m);
+        return `
+          <div class="member-item">
+            <div class="member-left">
+              <input type="checkbox" class="m-select" data-id="${m.id}" ${m.selected ? 'checked' : ''} />
+              <div>
+                <strong>${escapeHtml(m.name)}</strong> <span class="sub">(${escapeHtml(m.mobile)})</span>
+                <div>
+                  ${m.newD1 && !m.familyMember ? '<span class="pill pill-new">NEW/D-1</span>' : ''}
+                  ${m.familyMember ? '<span class="pill pill-fm">Family Member</span>' : ''}
+                  ${m.nastoStart ? '<span class="pill pill-ns">Nasto Start</span>' : ''}
+                  ${m.vp ? `<span class="pill pill-vp">${escapeHtml(m.vp)}</span>` : ''}
+                  ${m.sent ? '<span class="pill pill-sent">Sent</span>' : ''}
+                </div>
+                <div class="mono" style="margin-top:6px;">uname: ${escapeHtml(buildUname(m))}</div>
+                ${link ? `<div class="mono">${escapeHtml(link)}</div>` : ''}
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:0;">
+              <button type="button" class="secondary" onclick="editMember('${m.id}')">Edit</button>
+              <button type="button" class="danger" onclick="deleteMember('${m.id}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.m-select').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const item = state.members.find(x => x.id === cb.dataset.id);
+          if (item) {
+            item.selected = cb.checked;
+            saveAll();
+          }
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    // Family member checkbox logic: removes NEW/D-1 and requires Upline Code
+    el('mFamily').addEventListener('change', () => {
+      if (el('mFamily').checked) {
+        if (!state.profile?.uplineCode?.trim()) {
+          alert('Please add your Upline Code in your Profile before marking a Family Member.');
+          el('mFamily').checked = false;
+          return;
+        }
+        el('mNewD1').checked = false;
       }
     });
 
-    [meeting, person].forEach(el => el.addEventListener('keydown', e => {
-      if (e.key === 'Enter') buildLink();
-    }));
+    el('mNewD1').addEventListener('change', () => {
+      if (el('mNewD1').checked) {
+        el('mFamily').checked = false;
+      }
+    });
 
-    applyLanguage(currentLang);
+    el('profileForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.profile = {
+        firstName: el('pFirstName').value.trim(),
+        lastName: el('pLastName').value.trim(),
+        mobile: el('pMobile').value.trim(),
+        city: el('pCity').value.trim(),
+        dob: el('pDob').value,
+        uplineCode: el('pUplineCode').value.trim()
+      };
+      saveAll();
+      renderProfileUI();
+      renderMembers();
+    });
+
+    el('editProfileBtn').addEventListener('click', () => {
+      if (!state.profile) return;
+      el('pFirstName').value = state.profile.firstName || '';
+      el('pLastName').value = state.profile.lastName || '';
+      el('pMobile').value = state.profile.mobile || '';
+      el('pCity').value = state.profile.city || '';
+      el('pDob').value = state.profile.dob || '';
+      el('pUplineCode').value = state.profile.uplineCode || '';
+      el('profileSection').classList.remove('hidden');
+    });
+
+    el('meetingInput').addEventListener('input', () => {
+      state.meeting = el('meetingInput').value.trim();
+      saveAll();
+      renderMembers();
+    });
+
+    el('memberForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const isFamily = el('mFamily').checked;
+      if (isFamily && !state.profile?.uplineCode?.trim()) {
+        alert('Upline Code is required in your Profile to save a Family Member.');
+        return;
+      }
+
+      const payload = {
+        id: el('editMemberId').value || String(Date.now()),
+        name: el('mName').value.trim(),
+        mobile: el('mMobile').value.trim(),
+        vp: el('mVp').value.trim(),
+        familyMember: isFamily,
+        newD1: isFamily ? false : el('mNewD1').checked,
+        nastoStart: el('mNasto').checked,
+        selected: true,
+        sent: false
+      };
+
+      const existingIdx = state.members.findIndex(x => x.id === payload.id);
+      if (existingIdx >= 0) {
+        payload.sent = state.members[existingIdx].sent;
+        state.members[existingIdx] = payload;
+      } else {
+        state.members.unshift(payload);
+      }
+
+      saveAll();
+      resetMemberForm();
+      renderMembers();
+    });
+
+    function resetMemberForm() {
+      el('memberForm').reset();
+      el('editMemberId').value = '';
+      el('mNewD1').checked = true;
+      el('saveMemberBtn').textContent = 'Add Member';
+      el('cancelEditBtn').classList.add('hidden');
+    }
+
+    el('cancelEditBtn').addEventListener('click', resetMemberForm);
+
+    window.editMember = function(id) {
+      const m = state.members.find(x => x.id === id);
+      if (!m) return;
+      el('editMemberId').value = m.id;
+      el('mName').value = m.name;
+      el('mMobile').value = m.mobile;
+      el('mVp').value = m.vp || '';
+      el('mFamily').checked = !!m.familyMember;
+      el('mNewD1').checked = m.familyMember ? false : !!m.newD1;
+      el('mNasto').checked = !!m.nastoStart;
+      el('saveMemberBtn').textContent = 'Update Member';
+      el('cancelEditBtn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deleteMember = function(id) {
+      state.members = state.members.filter(x => x.id !== id);
+      saveAll();
+      renderMembers();
+    };
+
+    el('selectAllBtn').addEventListener('click', () => {
+      const allSelected = state.members.length > 0 && state.members.every(m => m.selected);
+      state.members.forEach(m => { m.selected = !allSelected; });
+      saveAll();
+      renderMembers();
+    });
+
+    // Sequential WhatsApp Queue
+    function getCurrentQueueMember() {
+      const id = state.queueIds[state.queueIndex];
+      return state.members.find(m => m.id === id) || null;
+    }
+
+    function renderQueueStep() {
+      const member = getCurrentQueueMember();
+      if (!member) {
+        el('queueRunner').classList.add('hidden');
+        return;
+      }
+      const zoomUrl = buildZoomUrl(member);
+      if (!zoomUrl) {
+        alert('Please enter a valid Zoom meeting link first.');
+        el('queueRunner').classList.add('hidden');
+        return;
+      }
+      const phone = cleanPhone(member.mobile);
+      const msg = `Hello ${member.name},\nZoom Link: ${zoomUrl}`;
+      el('queueRunner').classList.remove('hidden');
+      el('queueStatus').textContent = `Queue ${state.queueIndex + 1} of ${state.queueIds.length}: ${member.name} (${phone})`;
+      el('queuePreview').textContent = msg;
+      el('openWaLink').href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+    }
+
+    el('startQueueBtn').addEventListener('click', () => {
+      const selected = state.members.filter(m => m.selected);
+      if (!selected.length) {
+        alert('Please select at least one member.');
+        return;
+      }
+      if (!buildZoomUrl(selected[0])) {
+        alert('Please enter a valid Zoom meeting link first.');
+        return;
+      }
+      state.queueIds = selected.map(m => m.id);
+      state.queueIndex = 0;
+      renderQueueStep();
+    });
+
+    el('markSentNextBtn').addEventListener('click', () => {
+      const member = getCurrentQueueMember();
+      if (member) {
+        member.sent = true;
+        saveAll();
+        renderMembers();
+      }
+      state.queueIndex += 1;
+      if (state.queueIndex < state.queueIds.length) {
+        renderQueueStep();
+      } else {
+        el('queueRunner').classList.add('hidden');
+        alert('All selected members in the queue are completed.');
+      }
+    });
+
+    el('stopQueueBtn').addEventListener('click', () => {
+      el('queueRunner').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.lang-btn').forEach(b => {
+      b.addEventListener('click', () => applyLang(b.dataset.lang));
+    });
+
+    applyLang(state.lang);
+    renderProfileUI();
+    renderMembers();
   </script>
 </body>
 </html>
