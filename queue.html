@@ -131,6 +131,7 @@
         const generatedLink = buildPersonalizedZoomUrl(member, st.profile, st.template);
         const unameUsed = buildUname(member, st.profile);
 
+        /* --- Temporarily commented out D-X dayCount increment ---
         if (!member.familyMember) {
           if (member.lastSentDate && nowDate > member.lastSentDate) {
             member.dayCount = Math.max(1, Number(member.dayCount || 1)) + 1;
@@ -138,6 +139,7 @@
             member.dayCount = Math.max(1, Number(member.dayCount || 1));
           }
         }
+        ------------------------------------------------------------ */
 
         member.lastSentDate = nowDate;
         member.sendCount = Number(member.sendCount || 0) + 1;
