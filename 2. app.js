@@ -164,16 +164,25 @@ function getPreviewDayCount(member) {
   return todayISO() > member.lastSentDate ? baseCount + 1 : baseCount;
 }
 
-function buildUname(member, profile) {
+function buildUname(member, profile, settings) {
   const userFirst = (profile?.firstName || '').trim();
   const code = (profile?.uplineCode || '').trim();
   const person = member.name.trim();
+  const isFamilyModeOn = settings?.includeDayTag !== false;
 
-  if (member.familyMember) {
-    return [person, code, userFirst].filter(Boolean).join('/');
+  if (member.familyMember && isFamilyModeOn) {
+    return [code, person, userFirst].filter(Boolean).join('/');
   }
-  const dayNum = getPreviewDayCount(member);
-  return [`NEW/D-${dayNum}`, person, userFirst].filter(Boolean).join('/');
+
+  /* --- Temporarily commented out D-1 / Day Counter logic ---
+  if (isFamilyModeOn) {
+    const dayNum = getPreviewDayCount(member);
+    return [`NEW/D-${dayNum}`, person, userFirst].filter(Boolean).join('/');
+  }
+  ----------------------------------------------------------- */
+
+  // Setting OFF hoy ke Guest hoy tyare direct NEW/Name/LoginUser
+  return ['NEW', person, userFirst].filter(Boolean).join('/');
 }
 
 function buildPersonalizedZoomUrl(member, profile, templateText) {
