@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Members & Flags - Zoom Link Editor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <div id="headerMount"></div>
+
+    <section class="card">
+      <h2>Add / Edit Member</h2>
+      <form id="memberForm">
+        <input type="hidden" id="editMemberId" />
+        <div class="grid-3">
+          <div>
+            <label for="mName">Person Name *</label>
+            <input id="mName" type="text" required placeholder="Rameshbhai" />
+          </div>
+          <div>
+            <label for="mMobile">WhatsApp Mobile No. *</label>
+            <input id="mMobile" type="tel" required placeholder="919876543210" />
+          </div>
+          <div>
+            <label for="mVp">Volume Point (VP) / Note</label>
+            <input id="mVp" type="text" placeholder="e.g. 100 VP" />
+          </div>
+        </div>
+
+        <div class="checks">
+          <label class="check-item">
+            <input type="checkbox" id="mNewD1" checked />
+            <span>NEW / D-1 (Active until Family Member)</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="mFamily" />
+            <span>Family Member</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="mNasto" />
+            <span>Nasto Start</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="mClosingFlag" />
+            <span>Closing Date</span>
+          </label>
+        </div>
+
+        <div id="closingDateBox" class="hidden" style="max-width:260px; margin-top:10px;">
+          <label for="mClosingDate">Closing Date</label>
+          <input id="mClosingDate" type="date" />
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" class="primary" id="saveMemberBtn">Add Member</button>
+          <button type="button" class="secondary hidden" id="cancelEditBtn">Cancel Edit</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="top-bar">
+        <h2>Member List</h2>
+        <button type="button" class="secondary" id="selectAllBtn">Toggle Select All</button>
+      </div>
+      <div id="memberList" class="member-list"></div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const st = loadAppState();
+    mountHeader(st, 'members');
+    const el = id => document.getElementById(id);
+
+    function toggleClosingDateBox() {
+      el('closingDateBox').classList.toggle('hidden', !el('mClosingFlag').checked);
+    }
+
+    el('mClosingFlag').addEventListener('change', toggleClosingDateBox);
+
+    el('mFamily').addEventListener('change', () => {
+      if (el('mFamily').checked) {
+        if (!st.profile?.uplineCode?.trim()) {
+          alert('Please add your Upline Code in Profile first before marking a Family Member.');
+          el('mFamily').checked = false;
+          return;
+        }
+        el('mNewD1').checked = false;
+      } else {
+        el('mNewD1').checked = true;
+      }
+    });
+
+    el('mNewD1').addEventListener('change', () => {
+      if (el('mNewD1').checked) el('mFamily').checked = false;
+    });
+
+    function renderMembers() {
+      const list = el('memberList');
+      if (!st.members.length) {
+        list.innerHTML = '<p class="sub">No members added yet.</p>';
+        return;
+      }
+      list.innerHTML = st.members.map(m => {
+        const sends = Number(m.sendCount || 0);
+        const canAddClosing = !m.familyMember && sends >= 3;
+        const pUrl = buildPersonalizedZoomUrl(m, st.profile, st.template);
+        return `
+          <div class="member-item">
+            <div class="member-left">
+              <input type="checkbox" class="m-select" data-id="${m.id}" ${m.selected ? 'checked' : ''} />
+              <div>
+                <strong>${escapeHtml(m.name)}</strong> <span class="sub">(${escapeHtml(m.mobile)})</span>
+                <div>
+                  ${!m.familyMember ? `<span class="pill pill-new">NEW/D-${getPreviewDayCount(m)}</span>` : ''}
+                  ${m.familyMember ? '<span class="pill pill-fm">Family Member</span>' : ''}
+                  ${m.nastoStart ? '<span class="pill pill-ns">Nasto Start</span>' : ''}
+                  ${m.vp ? `<span class="pill pill-vp">${escapeHtml(m.vp)}</span>` : ''}
+                  ${m.closingDate ? `<span class="pill pill-cd">Closing: ${escapeHtml(m.closingDate)}</span>` : ''}
+                  <span class="pill pill-cnt">Sent Count: ${sends}</span>
+                </div>
+                <div class="mono" style="margin-top:6px;">uname: ${escapeHtml(buildUname(m, st.profile))}</div>
+                ${pUrl ? `<div class="mono">${escapeHtml(pUrl)}</div>` : ''}
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:0;">
+              ${canAddClosing ? `<button type="button" class="warn" onclick="quickClosingDate('${m.id}')">Add Closing Date</button>` : ''}
+              <button type="button" class="secondary" onclick="editMember('${m.id}')">Edit</button>
+              <button type="button" class="danger" onclick="deleteMember('${m.id}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.m-select').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const item = st.members.find(x => x.id === cb.dataset.id);
+          if (item) {
+            item.selected = cb.checked;
+            saveAppState(st);
+          }
+        });
+      });
+    }
+
+    window.quickClosingDate = function(id) {
+      const m = st.members.find(x => x.id === id);
+      if (!m || m.familyMember || Number(m.sendCount || 0) < 3) return;
+      const picked = prompt('Enter Closing Date (YYYY-MM-DD):', m.closingDate || todayISO());
+      if (picked && picked.trim()) {
+        m.closingDate = picked.trim();
+        saveAppState(st);
+        renderMembers();
+      }
+    };
+
+    window.editMember = function(id) {
+      const m = st.members.find(x => x.id === id);
+      if (!m) return;
+      el('editMemberId').value = m.id;
+      el('mName').value = m.name;
+      el('mMobile').value = m.mobile;
+      el('mVp').value = m.vp || '';
+      el('mFamily').checked = !!m.familyMember;
+      el('mNewD1').checked = !m.familyMember;
+      el('mNasto').checked = !!m.nastoStart;
+      el('mClosingFlag').checked = !!m.closingDate;
+      el('mClosingDate').value = m.closingDate || '';
+      toggleClosingDateBox();
+      el('saveMemberBtn').textContent = 'Update Member';
+      el('cancelEditBtn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deleteMember = function(id) {
+      st.members = st.members.filter(x => x.id !== id);
+      saveAppState(st);
+      renderMembers();
+    };
+
+    function resetMemberForm() {
+      el('memberForm').reset();
+      el('editMemberId').value = '';
+      el('mNewD1').checked = true;
+      el('mClosingFlag').checked = false;
+      el('mClosingDate').value = '';
+      toggleClosingDateBox();
+      el('saveMemberBtn').textContent = 'Add Member';
+      el('cancelEditBtn').classList.add('hidden');
+    }
+
+    el('cancelEditBtn').addEventListener('click', resetMemberForm);
+
+    el('memberForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const isFamily = el('mFamily').checked;
+      if (isFamily && !st.profile?.uplineCode?.trim()) {
+        alert('Upline Code is required in Profile to save a Family Member.');
+        return;
+      }
+      const existingId = el('editMemberId').value;
+      const existing = st.members.find(x => x.id === existingId);
+
+      const payload = {
+        id: existingId || String(Date.now()),
+        name: el('mName').value.trim(),
+        mobile: el('mMobile').value.trim(),
+        vp: el('mVp').value.trim(),
+        familyMember: isFamily,
+        newD1: !isFamily,
+        nastoStart: el('mNasto').checked,
+        closingDate: el('mClosingFlag').checked ? (el('mClosingDate').value || todayISO()) : (existing?.closingDate || ''),
+        dayCount: existing?.dayCount || 1,
+        lastSentDate: existing?.lastSentDate || '',
+        sendCount: existing?.sendCount || 0,
+        selected: existing ? existing.selected : true
+      };
+
+      if (existing) {
+        const idx = st.members.findIndex(x => x.id === existingId);
+        st.members[idx] = payload;
+      } else {
+        st.members.unshift(payload);
+      }
+      saveAppState(st);
+      resetMemberForm();
+      renderMembers();
+    });
+
+    el('selectAllBtn').addEventListener('click', () => {
+      const allSelected = st.members.length > 0 && st.members.every(m => m.selected);
+      st.members.forEach(m => { m.selected = !allSelected; });
+      saveAppState(st);
+      renderMembers();
+    });
+
+    renderMembers();
+  </script>
+</body>
+</html>
