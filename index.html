@@ -4,417 +4,173 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#153c2b" />
-  <title>Wellness Link Studio — Admin Panel</title>
+  <title>Wellness Link Studio</title>
   <style>
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
       min-height: 100vh;
       font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif;
-      background: radial-gradient(circle at top left, #e8f4ec 0%, #f5f9f6 48%, #eef6f0 100%);
-      color: #1a2b22;
+      background: #f3f8f4;
+      color: #192920;
       overflow-x: hidden;
     }
-
-    .layout {
-      display: flex;
-      min-height: 100vh;
-      position: relative;
-    }
-
-    /* Left Sidebar / Slider Menu */
+    .layout { display: flex; min-height: 100vh; position: relative; }
     .sidebar {
-      width: 266px;
+      width: 255px;
       flex-shrink: 0;
-      background: linear-gradient(180deg, #153c2b 0%, #1d4e38 100%);
+      background: #163d2c;
       color: #eef7f1;
+      padding: 18px 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 18px 14px;
-      transition: width 0.25s ease, transform 0.25s ease;
+      transition: width 0.2s ease, transform 0.2s ease;
       z-index: 40;
-      box-shadow: 4px 0 24px rgba(17, 46, 33, 0.08);
     }
-
-    .sidebar.collapsed {
-      width: 78px;
-    }
-
-    .sidebar-brand {
+    .sidebar.collapsed { width: 74px; }
+    .sidebar.collapsed .hide-when-collapsed { display: none; }
+    .brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 6px 8px 16px;
-      border-bottom: 1px solid rgba(238, 247, 241, 0.14);
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.14);
+      font-weight: 800;
     }
-
     .logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 13px;
-      background: linear-gradient(135deg, #43a070, #2b7a52);
-      color: #ffffff;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: #338b5d;
       display: grid;
       place-items: center;
-      font-size: 19px;
       flex-shrink: 0;
     }
-
-    .brand-text {
-      overflow: hidden;
-      white-space: nowrap;
-    }
-
-    .brand-title {
-      font-size: 15px;
-      font-weight: 800;
-      line-height: 1.2;
-    }
-
-    .brand-sub {
-      font-size: 11px;
-      color: #bfe0cb;
-    }
-
-    .sidebar.collapsed .brand-text,
-    .sidebar.collapsed .nav-label,
-    .sidebar.collapsed .sidebar-footer-text {
-      display: none;
-    }
-
-    .side-nav {
-      display: grid;
-      gap: 7px;
-      margin-top: 16px;
-    }
-
+    .side-nav { display: grid; gap: 6px; margin-top: 14px; }
     .nav-btn {
       width: 100%;
       border: 0;
       background: transparent;
+      color: #d8ede0;
+      padding: 11px 12px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
-      justify-content: flex-start;
-      gap: 11px;
-      padding: 12px 13px;
-      border-radius: 12px;
-      color: #d9ede0;
+      gap: 10px;
       font: inherit;
       font-size: 14px;
       font-weight: 650;
-      white-space: nowrap;
       cursor: pointer;
       text-align: left;
-      transition: all 0.18s ease;
     }
-
-    .nav-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-    }
-
-    .nav-btn.active {
-      background: #358f61;
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(20, 58, 40, 0.25);
-    }
-
-    .sidebar-footer {
-      border-top: 1px solid rgba(238, 247, 241, 0.14);
-      padding-top: 12px;
-      font-size: 12px;
-      color: #bfe0cb;
-    }
-
-    .drawer-backdrop {
+    .nav-btn:hover { background: rgba(255,255,255,0.09); color: #fff; }
+    .nav-btn.active { background: #2f8357; color: #fff; }
+    .backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 34, 25, 0.45);
-      backdrop-filter: blur(2px);
+      background: rgba(12, 28, 20, 0.45);
       z-index: 30;
     }
-
-    .drawer-backdrop.open {
-      display: block;
-    }
-
-    /* Main Right Panel */
-    .main-wrap {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-    }
-
+    .backdrop.open { display: block; }
+    .main-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .topbar {
-      background: rgba(251, 253, 251, 0.95);
-      backdrop-filter: blur(8px);
+      background: #fcfdfb;
       border-bottom: 1px solid #d9e7dd;
-      padding: 12px 18px;
+      padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
       position: sticky;
       top: 0;
       z-index: 20;
     }
-
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .menu-toggle-btn {
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .toggle-btn {
       border: 1px solid #c5decb;
       background: #edf6f0;
       color: #183d2b;
-      border-radius: 10px;
-      padding: 8px 12px;
+      border-radius: 9px;
+      padding: 8px 11px;
       font: inherit;
-      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
     }
-
-    .page-heading {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 800;
-      color: #163626;
-    }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .user-chip {
-      font-size: 12px;
-      font-weight: 700;
-      background: #e5f3e9;
-      color: #1d6944;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid #c2e0cb;
-    }
-
-    .lang-switch {
-      display: inline-flex;
-      background: #edf5ef;
-      border: 1px solid #cce0d2;
-      border-radius: 10px;
-      padding: 2px;
-      gap: 2px;
-    }
-
-    .lang-btn {
-      border: 0;
-      background: transparent;
-      color: #3b5c4a;
-      font: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 5px 9px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
-    .lang-btn.active {
-      background: #2b7a52;
-      color: #ffffff;
-    }
-
+    h1 { margin: 0; font-size: 17px; font-weight: 800; }
     .content {
-      padding: 20px 18px 34px;
-      width: min(100%, 1060px);
+      width: min(100%, 1020px);
       margin: 0 auto;
+      padding: 18px 14px 32px;
       display: grid;
-      gap: 16px;
+      gap: 14px;
     }
-
-    .guide-banner {
-      background: linear-gradient(125deg, #ecf7ef 0%, #fbfdfb 65%, #e5f3e9 100%);
+    .guide-box {
+      background: #eaf5ed;
       border: 1px solid #c7e1cf;
-      border-radius: 18px;
-      padding: 16px 18px;
+      border-radius: 16px;
+      padding: 14px 16px;
       display: grid;
-      grid-template-columns: 120px 1fr;
-      gap: 16px;
+      grid-template-columns: 96px 1fr;
+      gap: 14px;
       align-items: center;
     }
-
-    .guide-art {
-      width: 120px;
-      height: 84px;
-      border-radius: 14px;
-      background: #dff0e4;
-      border: 1px solid #c0dcc8;
-      display: grid;
-      place-items: center;
-    }
-
-    .guide-title {
-      margin: 0 0 6px;
-      font-size: 15px;
-      font-weight: 800;
-      color: #17432d;
-    }
-
     .guide-steps {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 9px;
+      gap: 8px;
       margin-top: 8px;
     }
-
-    .step-chip {
-      background: #fbfdfb;
+    .step-pill {
+      background: #fcfdfb;
       border: 1px solid #d2e7d8;
-      border-radius: 12px;
-      padding: 9px 11px;
+      border-radius: 10px;
+      padding: 8px 10px;
       font-size: 12px;
-      line-height: 1.4;
-      color: #264635;
     }
-
-    .step-chip strong {
-      display: block;
-      color: #1d6944;
-      margin-bottom: 2px;
-    }
-
     .card {
-      background: #fbfdfb;
+      background: #fcfdfb;
       border: 1px solid #d9e7dd;
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: 0 8px 24px rgba(25, 62, 43, 0.04);
+      border-radius: 16px;
+      padding: 18px;
     }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    h2 {
-      margin: 0 0 12px;
-      font-size: 16px;
-      font-weight: 800;
-      color: #163727;
-    }
-
-    .sub {
-      margin: 4px 0 0;
-      color: #546d5e;
-      font-size: 13px;
-      line-height: 1.45;
-    }
-
-    .status-ok {
-      display: inline-block;
-      margin-top: 8px;
-      padding: 5px 10px;
-      border-radius: 9px;
-      background: #e3f4e8;
-      color: #19643f;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .status-warn {
-      display: inline-block;
-      margin-top: 8px;
-      padding: 5px 10px;
-      border-radius: 9px;
-      background: #fdf4e1;
-      color: #875d12;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    .sub { color: #566e60; font-size: 13px; margin: 4px 0 0; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      margin: 10px 0 6px;
-      color: #204030;
-    }
-
-    input, textarea, select {
+    label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 5px; }
+    input, textarea {
       width: 100%;
       border: 1px solid #c7ddd0;
-      border-radius: 11px;
-      padding: 11px 12px;
+      border-radius: 10px;
+      padding: 10px 12px;
       font: inherit;
       font-size: 14px;
-      background: #ffffff;
-      color: #1a2b22;
-      outline: none;
+      background: #fff;
+      color: #192920;
     }
-
-    textarea {
-      min-height: 155px;
-      resize: vertical;
-      line-height: 1.45;
-    }
-
-    input:focus, textarea:focus {
-      border-color: #2b7a52;
-      box-shadow: 0 0 0 3px rgba(43, 122, 82, 0.14);
-    }
-
-    .checks {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .check-item {
+    textarea { min-height: 150px; resize: vertical; }
+    .checks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .check-lbl {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      font-size: 13px;
-      font-weight: 650;
       background: #f1f8f3;
       border: 1px solid #cde2d4;
       padding: 8px 12px;
       border-radius: 10px;
+      font-size: 13px;
+      font-weight: 650;
       cursor: pointer;
-      color: #1e3d2d;
     }
-
-    .check-item input {
-      width: auto;
-      margin: 0;
-    }
-
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-    }
-
+    .check-lbl input { width: auto; margin: 0; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
     button.btn, a.btn {
       border: 0;
-      border-radius: 11px;
-      padding: 11px 15px;
+      border-radius: 10px;
+      padding: 10px 14px;
       font: inherit;
       font-size: 13px;
       font-weight: 700;
@@ -423,224 +179,172 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
     }
-
-    .primary { background: #2b7a52; color: #ffffff; }
-    .primary:hover { background: #226342; }
-    .whatsapp { background: #229954; color: #ffffff; }
-    .whatsapp:hover { background: #1b7d44; }
+    .primary { background: #2b7a52; color: #fff; }
+    .whatsapp { background: #229954; color: #fff; }
     .secondary { background: #e7f3eb; color: #1e6241; border: 1px solid #c6e0d0; }
     .danger { background: #fdf0ef; color: #b42318; border: 1px solid #f4c8c4; }
     .warn { background: #f9f3e2; color: #7a5813; border: 1px solid #e7d7a6; }
-
-    .pill {
+    .status-ok {
       display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      margin-right: 5px;
-      margin-top: 4px;
-    }
-
-    .pill-new { background: #f9f3e2; color: #7a5813; }
-    .pill-fm { background: #e1f3e7; color: #1b633e; }
-    .pill-ns { background: #e4f2ed; color: #1c5b48; }
-    .pill-vp { background: #ecf3ee; color: #355643; }
-    .pill-cd { background: #fdf0ef; color: #b42318; }
-    .pill-cnt { background: #e7efe9; color: #253c2f; }
-
-    .member-list, .logs-list {
-      display: grid;
-      gap: 10px;
-      margin-top: 14px;
-    }
-
-    .member-item, .log-item {
-      border: 1px solid #d9e7dd;
-      border-radius: 14px;
-      padding: 13px 15px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      flex-wrap: wrap;
-      background: #f7fbf8;
-    }
-
-    .member-left {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .member-left input[type="checkbox"] {
-      width: auto;
-      margin-top: 4px;
-    }
-
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-top: 8px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #e3f4e8;
+      color: #19643f;
       font-size: 12px;
-      color: #2d4638;
-      word-break: break-all;
-      white-space: pre-wrap;
+      font-weight: 700;
     }
-
+    .status-warn {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #fdf4e1;
+      color: #875d12;
+      font-size: 12px;
+      font-weight: 700;
+    }
     .queue-box {
       margin-top: 14px;
-      padding: 15px;
-      border-radius: 14px;
+      padding: 14px;
+      border-radius: 12px;
       background: #ecf7ef;
       border: 1px solid #bcdfc8;
     }
-
-    .page-view { display: none; gap: 16px; }
-    .page-view.active { display: grid; }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .member-list, .logs-list { display: grid; gap: 10px; margin-top: 12px; }
+    .member-card, .log-card {
+      border: 1px solid #d9e7dd;
+      border-radius: 12px;
+      padding: 12px;
+      background: #f7fbf8;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .member-left { display: flex; gap: 10px; align-items: flex-start; flex: 1; min-width: 0; }
+    .member-left input { width: auto; margin-top: 4px; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 4px;
+      margin-top: 4px;
+      background: #e3efe7;
+      color: #1d4e36;
+    }
+    .view { display: none; gap: 14px; }
+    .view.active { display: grid; }
     .hidden { display: none !important; }
-
     @media (max-width: 860px) {
       .sidebar {
         position: fixed;
         top: 0;
         left: 0;
         bottom: 0;
-        width: 266px;
         transform: translateX(-100%);
       }
-      .sidebar.collapsed {
-        width: 266px;
-        transform: translateX(-100%);
-      }
-      .sidebar.mobile-open {
-        transform: translateX(0);
-      }
-      .guide-banner {
-        grid-template-columns: 1fr;
-      }
-      .guide-art {
-        width: 100%;
-        height: 86px;
-      }
-      .content {
-        padding: 14px 12px 28px;
-      }
-      .card {
-        padding: 16px;
-      }
+      .sidebar.mobile-open { transform: translateX(0); }
+      .guide-box { grid-template-columns: 1fr; }
     }
-
     @media (max-width: 640px) {
-      .grid-2, .grid-3, .guide-steps {
-        grid-template-columns: 1fr;
-      }
-      .btn-row button.btn,
-      .btn-row a.btn {
-        width: 100%;
-      }
+      .grid-2, .grid-3, .guide-steps { grid-template-columns: 1fr; }
+      .btn-row .btn { width: 100%; }
     }
   </style>
 </head>
 <body>
-  <div class="drawer-backdrop" id="drawerBackdrop"></div>
-
+  <div class="backdrop" id="backdrop"></div>
   <div class="layout">
-    <!-- Left Sidebar Menu -->
-    <aside class="sidebar" id="adminSidebar">
+    <aside class="sidebar" id="sidebar">
       <div>
-        <div class="sidebar-brand">
+        <div class="brand">
           <div class="logo">🌿</div>
-          <div class="brand-text">
-            <div class="brand-title">Wellness Link</div>
-            <div class="brand-sub" id="lbl_brandSub">Wellness Link Studio</div>
-          </div>
+          <div class="hide-when-collapsed">Wellness Link</div>
         </div>
-
-        <nav class="side-nav" id="sideNav">
-          <button type="button" class="nav-btn active" data-page="queue">
-            <span>📤</span><span class="nav-label" id="lbl_navQueue">Send Link &amp; Queue</span>
-          </button>
-          <button type="button" class="nav-btn" data-page="members">
-            <span>👥</span><span class="nav-label" id="lbl_navMembers">Members &amp; Flags</span>
-          </button>
-          <button type="button" class="nav-btn" data-page="profile">
-            <span>👤</span><span class="nav-label" id="lbl_navProfile">Profile &amp; Settings</span>
-          </button>
-          <button type="button" class="nav-btn" data-page="logs">
-            <span>🗂️</span><span class="nav-label" id="lbl_navLogs">Sent Link Logs</span>
-          </button>
+        <nav class="side-nav">
+          <button type="button" class="nav-btn active" data-view="queue">📤 <span class="hide-when-collapsed">Send Link &amp; Queue</span></button>
+          <button type="button" class="nav-btn" data-view="members">👥 <span class="hide-when-collapsed">Members &amp; Flags</span></button>
+          <button type="button" class="nav-btn" data-view="profile">👤 <span class="hide-when-collapsed">Profile &amp; Settings</span></button>
+          <button type="button" class="nav-btn" data-view="logs">🗂️ <span class="hide-when-collapsed">Sent Link Logs</span></button>
         </nav>
       </div>
-
-      <div class="sidebar-footer">
-        <div class="sidebar-footer-text" id="sidebarStats">Members: 0 | Sent: 0</div>
-      </div>
+      <div class="sub hide-when-collapsed" id="sidebarSummary">Members: 0 | Sent: 0</div>
     </aside>
 
-    <!-- Right Main Panel -->
     <div class="main-wrap">
       <header class="topbar">
         <div class="topbar-left">
-          <button type="button" class="menu-toggle-btn" id="toggleSidebarBtn">☰ Menu</button>
-          <h1 class="page-heading" id="pageHeading">Send Link &amp; WhatsApp Queue</h1>
+          <button type="button" class="toggle-btn" id="menuBtn">☰ Menu</button>
+          <h1 id="pageTitle">Send Link &amp; WhatsApp Queue</h1>
         </div>
         <div class="topbar-right">
-          <span class="user-chip" id="headerUserChip">Guest Mode</span>
-          <div class="lang-switch">
-            <button type="button" class="lang-btn active" data-lang="en">EN</button>
-            <button type="button" class="lang-btn" data-lang="gu">ગુજરાતી</button>
-            <button type="button" class="lang-btn" data-lang="hi">हिन्दी</button>
-          </div>
+          <span class="pill" id="userBadge">No Profile</span>
         </div>
       </header>
 
       <main class="content">
-        <!-- Easy Visual Guide -->
-        <div class="guide-banner">
-          <div class="guide-art" id="guideArt"></div>
+        <div class="guide-box">
+          <svg width="92" height="68" viewBox="0 0 92 68" fill="none" aria-hidden="true">
+            <rect width="92" height="68" rx="10" fill="#d9eee0" />
+            <circle cx="46" cy="34" r="20" fill="#bfe2cb" />
+            <path d="M46 48C46 36 37 26 25 26C25 38 34 48 46 48Z" fill="#2b7a52" />
+            <path d="M46 48C46 36 55 26 67 26C67 38 58 48 46 48Z" fill="#46a374" />
+          </svg>
           <div>
-            <h2 class="guide-title" id="lbl_guideTitle">Simple Flow — What To Do Next</h2>
+            <strong>Easy Steps</strong>
             <div class="guide-steps">
-              <div class="step-chip"><strong id="lbl_s1Title">1. Paste Message</strong><span id="lbl_s1Desc">Keep Zoom link in message box.</span></div>
-              <div class="step-chip"><strong id="lbl_s2Title">2. Select People</strong><span id="lbl_s2Desc">Tick members &amp; flags in Members tab.</span></div>
-              <div class="step-chip"><strong id="lbl_s3Title">3. Send &amp; Next</strong><span id="lbl_s3Desc">Open WhatsApp, send &amp; tap Next.</span></div>
+              <div class="step-pill"><strong>1. Paste Link</strong>Keep Zoom link in message.</div>
+              <div class="step-pill"><strong>2. Pick Member</strong>Add or tick member in list.</div>
+              <div class="step-pill"><strong>3. Send &amp; Next</strong>Open WhatsApp &amp; mark sent.</div>
             </div>
           </div>
         </div>
 
-        <!-- PAGE 1: SEND LINK & WHATSAPP QUEUE -->
-        <div id="view-queue" class="page-view active">
-          <section class="card">
-            <h2>Message Template &amp; Zoom Link</h2>
-            <label for="messageTemplateInput">Paste full message containing Zoom link</label>
-            <textarea id="messageTemplateInput"></textarea>
-            <div id="detectedLinkInfo" class="status-ok"></div>
+        <!-- View 1: Send Link & Queue -->
+        <section id="view-queue" class="view active">
+          <div class="card">
+            <h2>Message &amp; Personalized Zoom Link</h2>
+            <label for="templateInput">Paste message containing zoom.us link</label>
+            <textarea id="templateInput"></textarea>
+            <div id="linkStatus" class="status-warn">Checking link...</div>
+
+            <label for="quickNameInput">Quick Test Name (Optional if sending to selected members)</label>
+            <input id="quickNameInput" type="text" placeholder="e.g. Rameshbhai" />
+
             <div class="btn-row">
-              <button type="button" class="btn whatsapp" id="startQueueBtn">Start WhatsApp Queue (Selected Members)</button>
-              <button type="button" class="btn secondary" id="goMembersShortcutBtn">Select / Add Members</button>
+              <button type="button" class="btn whatsapp" id="startQueueBtn">Start WhatsApp Queue (Selected)</button>
+              <button type="button" class="btn primary" id="quickGenerateBtn">Generate Single Preview</button>
+              <button type="button" class="btn secondary" id="goMembersBtn">Open Members</button>
             </div>
 
-            <div id="queueRunner" class="queue-box hidden">
-              <div id="queueStatus" style="font-weight:700; margin-bottom:8px;"></div>
-              <div class="mono" id="queuePreview"></div>
+            <div id="queueBox" class="queue-box hidden">
+              <div id="queueLabel" style="font-weight:700; margin-bottom:6px;"></div>
+              <div class="mono" id="queueMsgPreview"></div>
               <div class="btn-row">
-                <a id="openWaLink" href="#" target="_blank" rel="noopener" class="btn whatsapp">Open Next WhatsApp Chat</a>
-                <button type="button" class="btn primary" id="markSentNextBtn">Mark Sent &amp; Next</button>
-                <button type="button" class="btn danger" id="stopQueueBtn">Stop Queue</button>
+                <a id="waSendLink" href="#" target="_blank" rel="noopener" class="btn whatsapp">Open WhatsApp</a>
+                <button type="button" class="btn primary" id="markSentBtn">Mark Sent &amp; Next</button>
+                <button type="button" class="btn danger" id="stopQueueBtn">Close</button>
               </div>
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
 
-        <!-- PAGE 2: MEMBERS & FLAGS -->
-        <div id="view-members" class="page-view">
-          <section class="card">
+        <!-- View 2: Members -->
+        <section id="view-members" class="view">
+          <div class="card">
             <h2>Add / Edit Member</h2>
             <form id="memberForm">
-              <input type="hidden" id="editMemberId" />
+              <input type="hidden" id="editId" />
               <div class="grid-3">
                 <div>
                   <label for="mName">Person Name *</label>
@@ -655,60 +359,44 @@
                   <input id="mVp" type="text" placeholder="e.g. 100 VP" />
                 </div>
               </div>
-
               <div class="checks">
-                <label class="check-item">
-                  <input type="checkbox" id="mNewD1" checked />
-                  <span>NEW / Guest</span>
-                </label>
-                <label class="check-item">
-                  <input type="checkbox" id="mFamily" />
-                  <span>Family Member</span>
-                </label>
-                <label class="check-item">
-                  <input type="checkbox" id="mNasto" />
-                  <span>Nasto Start</span>
-                </label>
-                <label class="check-item">
-                  <input type="checkbox" id="mClosingFlag" />
-                  <span>Closing Date</span>
-                </label>
+                <label class="check-lbl"><input type="checkbox" id="mFamily" /> Family Member</label>
+                <label class="check-lbl"><input type="checkbox" id="mNasto" /> Nasto Start</label>
+                <label class="check-lbl"><input type="checkbox" id="mCloseFlag" /> Closing Date</label>
               </div>
-
-              <div id="closingDateBox" class="hidden" style="max-width:260px; margin-top:10px;">
-                <label for="mClosingDate">Closing Date</label>
-                <input id="mClosingDate" type="date" />
+              <div id="closeDateWrap" class="hidden" style="max-width:260px;">
+                <label for="mCloseDate">Closing Date</label>
+                <input id="mCloseDate" type="date" />
               </div>
-
               <div class="btn-row">
-                <button type="submit" class="btn primary" id="saveMemberBtn">Add Member</button>
-                <button type="button" class="btn secondary hidden" id="cancelEditBtn">Cancel Edit</button>
+                <button type="submit" class="btn primary" id="saveMemberBtn">Save Member</button>
+                <button type="button" class="btn secondary hidden" id="cancelEditBtn">Cancel</button>
               </div>
             </form>
-          </section>
+          </div>
 
-          <section class="card">
-            <div class="top-bar">
-              <h2>Member List</h2>
-              <button type="button" class="btn secondary" id="selectAllBtn">Toggle Select All</button>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <h2 style="margin:0;">Members List</h2>
+              <button type="button" class="btn secondary" id="toggleSelectBtn">Select / Deselect All</button>
             </div>
             <div id="memberList" class="member-list"></div>
-          </section>
-        </div>
+          </div>
+        </section>
 
-        <!-- PAGE 3: PROFILE & SETTINGS -->
-        <div id="view-profile" class="page-view">
-          <section class="card">
-            <h2>Sign Up / Login Profile</h2>
+        <!-- View 3: Profile & Settings -->
+        <section id="view-profile" class="view">
+          <div class="card">
+            <h2>User Profile</h2>
             <form id="profileForm">
               <div class="grid-2">
                 <div>
-                  <label for="pFirstName">First Name *</label>
-                  <input id="pFirstName" type="text" required placeholder="Hardik" />
+                  <label for="pFirst">First Name *</label>
+                  <input id="pFirst" type="text" required placeholder="Hardik" />
                 </div>
                 <div>
-                  <label for="pLastName">Last Name *</label>
-                  <input id="pLastName" type="text" required placeholder="Nandha" />
+                  <label for="pLast">Last Name *</label>
+                  <input id="pLast" type="text" required placeholder="Nandha" />
                 </div>
               </div>
               <div class="grid-3">
@@ -726,196 +414,109 @@
                 </div>
               </div>
               <div>
-                <label for="pUplineCode">Upline Code (Required when marking Family Member)</label>
-                <input id="pUplineCode" type="text" placeholder="e.g. JAV" />
+                <label for="pCode">Upline Code (Required when marking Family Member)</label>
+                <input id="pCode" type="text" placeholder="e.g. JAV" />
               </div>
               <div class="btn-row">
                 <button type="submit" class="btn primary">Save Profile</button>
               </div>
             </form>
-          </section>
+          </div>
 
-          <section class="card">
-            <h2>Link &amp; App Settings</h2>
-            <p class="sub">Control how Zoom participant names (uname) are formatted.</p>
-
-            <div class="checks" style="margin-top:14px;">
-              <label class="check-item" style="width:100%; justify-content:space-between; padding:12px 14px;">
-                <div>
-                  <div style="font-weight:700;">Enable Family Member Format (CODE/Name/LoginUser)</div>
-                  <div class="sub" style="margin-top:2px;">
-                    ON: CODE/Name/LoginUser (Family Member) | OFF: NEW/Name/LoginUser (Guest)
-                  </div>
-                </div>
-                <input type="checkbox" id="optIncludeDayTag" style="width:20px; height:20px;" />
-              </label>
-            </div>
-
+          <div class="card">
+            <h2>Link Settings</h2>
+            <label class="check-lbl" style="width:100%; justify-content:space-between;">
+              <span>Family Member Mode (ON: CODE/Name/User | OFF: NEW/Name/User)</span>
+              <input type="checkbox" id="setFamilyMode" />
+            </label>
             <div class="btn-row">
               <button type="button" class="btn primary" id="saveSettingsBtn">Save Settings</button>
             </div>
-            <div id="settingsStatus" class="status-ok hidden">Settings saved!</div>
-          </section>
-        </div>
+          </div>
+        </section>
 
-        <!-- PAGE 4: SENT LINK LOGS -->
-        <div id="view-logs" class="page-view">
-          <section class="card">
-            <div class="top-bar">
-              <h2>Sent Links Database Log</h2>
+        <!-- View 4: Sent Logs -->
+        <section id="view-logs" class="view">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <h2 style="margin:0;">Sent Links Log</h2>
               <button type="button" class="btn danger" id="clearLogsBtn">Clear Logs</button>
             </div>
-            <div id="sentLogsList" class="logs-list"></div>
-          </section>
-        </div>
+            <div id="logsList" class="logs-list"></div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEYS = {
-      profile: 'zle_mp_profile_v2',
-      members: 'zle_mp_members_v2',
-      template: 'zle_mp_template_v2',
-      sentLogs: 'zle_mp_sent_logs_v2',
-      lang: 'zle_mp_lang_v2',
-      sidebarCollapsed: 'zle_mp_sidebar_collapsed_v2',
-      settings: 'zle_mp_settings_v2',
-      activePage: 'zle_mp_active_page_v2'
+    const KEYS = {
+      profile: 'wls_profile_v1',
+      members: 'wls_members_v1',
+      template: 'wls_template_v1',
+      logs: 'wls_logs_v1',
+      settings: 'wls_settings_v1',
+      view: 'wls_view_v1'
     };
 
-    const DEFAULT_TEMPLATE = `🌿 JAV / JAGRUTI – JAYESH GROUP 🌿
-📚 સ્વાસ્થ્યની પાઠશાળા
-સાંજે 8. થી 9. PM
-સુધી** સ્વાસ્થ્યની પાઠશાળામાં આપ સૌનું હાર્દિક સ્વાગત છે.
-
-*📲 Zoom Meeting Link:*
+    const DEFAULT_MSG = `🌿 JAV / JAGRUTI – JAYESH GROUP 🌿
+📲 Zoom Meeting Link:
 https://zoom.us/j/4455400500?pwd=RYUApHn0bg8jcKn20GLpJqfSr31s2a.1
+Meeting ID: 4455400500`;
 
-*Meeting ID:* 4455400500
-*Password:* 1234
-
-📌 મહત્વપૂર્ણ સૂચનાઓ:
-•⁠  ⁠✅ કેમેરો ચાલુ રાખવો.
-•⁠  ⁠📱 ફોન આડો રાખવો.
-•⁠  ⁠🎤 Mic Mute રાખવો, બોલવાનો વારો આવે ત્યારે જ Unmute કરવુ.
-•⁠  ⁠⏰ 5 મિનિટ વહેલા જોડાવાનો પ્રયત્ન કરવો.
-•⁠  ⁠🙏 આખી મિટિંગ દરમિયાન સક્રિય રીતે જોડાયેલા રહો.
-
-- *ચાલો, સ્વસ્થ જીવન તરફ એક નવું પગલું ભરીએ.* 🌿`;
-
-    const i18n = {
-      en: {
-        brandSub: 'Wellness Link Studio',
-        menuBtn: '☰ Menu',
-        navQueue: 'Send Link & Queue',
-        navMembers: 'Members & Flags',
-        navProfile: 'Profile & Settings',
-        navLogs: 'Sent Link Logs',
-        pageQueue: 'Send Link & WhatsApp Queue',
-        pageMembers: 'Members & Flags',
-        pageProfile: 'Profile & Account Settings',
-        pageLogs: 'Sent Links Database Log',
-        guideTitle: 'Simple Flow — What To Do Next',
-        s1Title: '1. Paste Message',
-        s1Desc: 'Keep Zoom link in message box.',
-        s2Title: '2. Select People',
-        s2Desc: 'Tick members & flags in Members tab.',
-        s3Title: '3. Send & Next',
-        s3Desc: 'Open WhatsApp, send & tap Next.'
-      },
-      gu: {
-        brandSub: 'વેલનેસ લિંક સ્ટુડિયો',
-        menuBtn: '☰ મેન્યુ',
-        navQueue: 'લિંક મોકલો અને ક્યુ',
-        navMembers: 'મેમ્બર્સ અને ફ્લેગ્સ',
-        navProfile: 'પ્રોફાઇલ અને સેટિંગ્સ',
-        navLogs: 'મોકલેલી લિંક્સ લોગ',
-        pageQueue: 'લિંક મોકલો અને WhatsApp ક્યુ',
-        pageMembers: 'મેમ્બર્સ અને ફ્લેગ્સ',
-        pageProfile: 'પ્રોફાઇલ અને એકાઉન્ટ સેટિંગ્સ',
-        pageLogs: 'મોકલેલી લિંક્સ ડેટાબેઝ લોગ',
-        guideTitle: 'સરળ માર્ગદર્શન — આગળ શું કરવું',
-        s1Title: '૧. મેસેજ મૂકો',
-        s1Desc: 'Zoom લિંક વાળો મેસેજ બોક્સમાં રાખો.',
-        s2Title: '૨. નામ પસંદ કરો',
-        s2Desc: 'Members માં નામ અને ફ્લેગ ટીક કરો.',
-        s3Title: '૩. મોકલો અને Next',
-        s3Desc: 'WhatsApp માં મોકલી Mark Sent & Next દબાવો.'
-      },
-      hi: {
-        brandSub: 'वेलनेस लिंक स्टूडियो',
-        menuBtn: '☰ मेनू',
-        navQueue: 'लिंक भेजें और क्यू',
-        navMembers: 'मेंबर्स और फ़्लैग्स',
-        navProfile: 'प्रोफ़ाइल और सेटिंग्स',
-        navLogs: 'भेजे गए लिंक लॉग',
-        pageQueue: 'लिंक भेजें और WhatsApp क्यू',
-        pageMembers: 'मेंबर्स और फ़्लैग्स',
-        pageProfile: 'प्रोफ़ाइल और अकाउंट सेटिंग्स',
-        pageLogs: 'भेजे गए लिंक डेटाबेस लॉग',
-        guideTitle: 'आसान गाइड — आगे क्या करना है',
-        s1Title: '१. मैसेज रखें',
-        s1Desc: 'Zoom लिंक वाला मैसेज बॉक्स में रखें।',
-        s2Title: '२. नाम चुनें',
-        s2Desc: 'Members में नाम और फ़्लैग चुनें।',
-        s3Title: '३. भेजें और Next',
-        s3Desc: 'WhatsApp पर भेजकर Mark Sent & Next दबाएं।'
-      }
-    };
-
-    const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || 'null');
-    let st = {
-      profile: JSON.parse(localStorage.getItem(STORAGE_KEYS.profile) || 'null'),
-      members: JSON.parse(localStorage.getItem(STORAGE_KEYS.members) || '[]'),
-      template: localStorage.getItem(STORAGE_KEYS.template) ?? DEFAULT_TEMPLATE,
-      sentLogs: JSON.parse(localStorage.getItem(STORAGE_KEYS.sentLogs) || '[]'),
-      lang: localStorage.getItem(STORAGE_KEYS.lang) || 'en',
-      sidebarCollapsed: localStorage.getItem(STORAGE_KEYS.sidebarCollapsed) === 'true',
-      settings: {
-        includeDayTag: savedSettings?.includeDayTag !== undefined ? !!savedSettings.includeDayTag : true
-      },
-      activePage: localStorage.getItem(STORAGE_KEYS.activePage) || 'queue'
+    const savedSet = JSON.parse(localStorage.getItem(KEYS.settings) || 'null');
+    const state = {
+      profile: JSON.parse(localStorage.getItem(KEYS.profile) || 'null'),
+      members: JSON.parse(localStorage.getItem(KEYS.members) || '[]'),
+      template: localStorage.getItem(KEYS.template) ?? DEFAULT_MSG,
+      logs: JSON.parse(localStorage.getItem(KEYS.logs) || '[]'),
+      settings: { familyMode: savedSet?.familyMode !== undefined ? !!savedSet.familyMode : true },
+      view: localStorage.getItem(KEYS.view) || 'queue'
     };
 
     let queueIds = [];
-    let queueIndex = 0;
+    let queueIdx = 0;
 
-    const el = id => document.getElementById(id);
+    const $ = id => document.getElementById(id);
 
-    function todayISO() {
+    function todayStr() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(st.profile));
-      localStorage.setItem(STORAGE_KEYS.members, JSON.stringify(st.members));
-      localStorage.setItem(STORAGE_KEYS.template, st.template);
-      localStorage.setItem(STORAGE_KEYS.sentLogs, JSON.stringify(st.sentLogs));
-      localStorage.setItem(STORAGE_KEYS.lang, st.lang);
-      localStorage.setItem(STORAGE_KEYS.sidebarCollapsed, String(!!st.sidebarCollapsed));
-      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(st.settings));
-      localStorage.setItem(STORAGE_KEYS.activePage, st.activePage);
-      updateFooterAndUser();
-    }
-
-    function cleanPhone(phone) {
-      const digits = (phone || '').replace(/\D+/g, '');
-      if (!digits) return '';
-      return digits.length === 10 ? '91' + digits : digits;
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, s => ({
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[s]));
+      }[c]));
+    }
+
+    function cleanPhone(p) {
+      const d = (p || '').replace(/\D+/g, '');
+      if (!d) return '';
+      return d.length === 10 ? '91' + d : d;
+    }
+
+    function save() {
+      localStorage.setItem(KEYS.profile, JSON.stringify(state.profile));
+      localStorage.setItem(KEYS.members, JSON.stringify(state.members));
+      localStorage.setItem(KEYS.template, state.template);
+      localStorage.setItem(KEYS.logs, JSON.stringify(state.logs));
+      localStorage.setItem(KEYS.settings, JSON.stringify(state.settings));
+      localStorage.setItem(KEYS.view, state.view);
+      refreshBadges();
+    }
+
+    function refreshBadges() {
+      $('sidebarSummary').textContent = `Members: ${state.members.length} | Sent: ${state.logs.length}`;
+      $('userBadge').textContent = state.profile?.firstName
+        ? `${state.profile.firstName}${state.profile.uplineCode ? ' (' + state.profile.uplineCode + ')' : ''}`
+        : 'No Profile';
     }
 
     function extractZoomUrl(text) {
       const matches = String(text || '').match(/https?:\/\/[^\s<>()"']+/gi) || [];
-      for (const candidate of matches) {
-        const cleaned = candidate.replace(/[.,;!?*]+$/, '');
+      for (const raw of matches) {
+        const cleaned = raw.replace(/[.,;!?*]+$/, '');
         try {
           const u = new URL(cleaned);
           if (/^https?:$/.test(u.protocol) && /(^|\.)zoom\.us$/i.test(u.hostname)) {
@@ -926,467 +527,333 @@ https://zoom.us/j/4455400500?pwd=RYUApHn0bg8jcKn20GLpJqfSr31s2a.1
       return '';
     }
 
-    function buildUname(member) {
-      const userFirst = (st.profile?.firstName || '').trim();
-      const code = (st.profile?.uplineCode || '').trim();
-      const person = member.name.trim();
-      const isFamilyModeOn = st.settings?.includeDayTag !== false;
-
-      if (member.familyMember && isFamilyModeOn) {
+    function makeUname(member) {
+      const userFirst = (state.profile?.firstName || '').trim();
+      const code = (state.profile?.uplineCode || '').trim();
+      const person = (member.name || '').trim();
+      if (member.familyMember && state.settings.familyMode) {
         return [code, person, userFirst].filter(Boolean).join('/');
       }
-
-      /* --- Temporarily commented out D-1 / Day Counter logic ---
-      if (isFamilyModeOn) {
-        const dayNum = Math.max(1, Number(member.dayCount || 1));
-        return [`NEW/D-${dayNum}`, person, userFirst].filter(Boolean).join('/');
-      }
-      ----------------------------------------------------------- */
-
+      /* D-1 day counter temporarily commented out:
+      const dayNum = Math.max(1, Number(member.dayCount || 1));
+      return ['NEW/D-' + dayNum, person, userFirst].filter(Boolean).join('/');
+      */
       return ['NEW', person, userFirst].filter(Boolean).join('/');
     }
 
-    function buildPersonalizedZoomUrl(member) {
-      const baseZoom = extractZoomUrl(st.template);
-      if (!baseZoom) return '';
+    function makePersonalizedUrl(member) {
+      const base = extractZoomUrl(state.template);
+      if (!base) return '';
       try {
-        const u = new URL(baseZoom);
-        u.searchParams.set('uname', buildUname(member));
+        const u = new URL(base);
+        u.searchParams.set('uname', makeUname(member));
         return u.toString();
       } catch {
         return '';
       }
     }
 
-    function buildPersonalizedMessage(member) {
-      const baseZoom = extractZoomUrl(st.template);
-      const customZoom = buildPersonalizedZoomUrl(member);
-      if (!baseZoom || !customZoom) return '';
-      return st.template.split(baseZoom).join(customZoom);
+    function makePersonalizedMsg(member) {
+      const base = extractZoomUrl(state.template);
+      const custom = makePersonalizedUrl(member);
+      if (!base || !custom) return '';
+      return state.template.split(base).join(custom);
     }
 
-    function getPageIllustration(pageKey) {
-      const icons = {
-        queue: `<path d="M26 42H62L52 32M62 42L52 52" stroke="#1f7a4c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="80" cy="42" r="11" fill="#229954"/><path d="M77 42L79.3 44.3L83.5 39.8" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
-        members: `<circle cx="42" cy="33" r="9" fill="#2b7a52"/><path d="M26 55C26 47 33 42 42 42C51 42 58 47 58 55" fill="#43a070"/><circle cx="71" cy="35" r="7.5" fill="#68b98f"/><path d="M60 55C60 49 65 45 71 45C77 45 82 49 82 55" fill="#7dc6a1"/>`,
-        profile: `<circle cx="56" cy="31" r="10" fill="#2b7a52"/><path d="M36 57C36 47 45 42 56 42C67 42 76 47 76 57" fill="#43a070"/>`,
-        logs: `<rect x="34" y="22" width="44" height="36" rx="6" fill="#2b7a52"/><path d="M43 33H69M43 41H69M43 49H59" stroke="#eef7f1" stroke-width="3" stroke-linecap="round"/>`
-      };
-      return `<svg width="112" height="80" viewBox="0 0 112 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="112" height="80" rx="12" fill="#e2f1e7"/><circle cx="56" cy="40" r="27" fill="#cce8d6" opacity="0.65"/>${icons[pageKey] || icons.queue}</svg>`;
+    const titles = {
+      queue: 'Send Link & WhatsApp Queue',
+      members: 'Members & Flags',
+      profile: 'Profile & Settings',
+      logs: 'Sent Link Logs'
+    };
+
+    function showView(name) {
+      state.view = titles[name] ? name : 'queue';
+      save();
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      $('view-' + state.view).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
+      $('pageTitle').textContent = titles[state.view];
+      $('sidebar').classList.remove('mobile-open');
+      $('backdrop').classList.remove('open');
+      if (state.view === 'members') renderMembers();
+      if (state.view === 'logs') renderLogs();
+      if (state.view === 'queue') checkLinkBox();
     }
 
-    function updateFooterAndUser() {
-      el('sidebarStats').textContent = `Members: ${st.members.length} | Sent: ${st.sentLogs.length}`;
-      if (st.profile?.firstName) {
-        const codePart = st.profile.uplineCode ? ` (${st.profile.uplineCode})` : '';
-        el('headerUserChip').textContent = `${st.profile.firstName} ${st.profile.lastName || ''}${codePart}`;
-      } else {
-        el('headerUserChip').textContent = 'Guest Mode';
-      }
-    }
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+    $('goMembersBtn').addEventListener('click', () => showView('members'));
 
-    function switchPage(pageKey) {
-      const valid = ['queue', 'members', 'profile', 'logs'];
-      st.activePage = valid.includes(pageKey) ? pageKey : 'queue';
-      saveState();
-
-      document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
-      el(`view-${st.activePage}`).classList.add('active');
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.page === st.activePage);
-      });
-
-      const t = i18n[st.lang] || i18n.en;
-      const map = { queue: t.pageQueue, members: t.pageMembers, profile: t.pageProfile, logs: t.pageLogs };
-      el('pageHeading').textContent = map[st.activePage];
-      el('guideArt').innerHTML = getPageIllustration(st.activePage);
-
-      // Close mobile drawer when selecting an item
-      el('adminSidebar').classList.remove('mobile-open');
-      el('drawerBackdrop').classList.remove('open');
-
-      if (st.activePage === 'members') renderMembers();
-      if (st.activePage === 'logs') renderLogs();
-      if (st.activePage === 'queue') updateDetectedLink();
-    }
-
-    function applyLanguage(lang) {
-      st.lang = i18n[lang] ? lang : 'en';
-      saveState();
-      const t = i18n[st.lang];
-      el('lbl_brandSub').textContent = t.brandSub;
-      el('toggleSidebarBtn').textContent = t.menuBtn;
-      el('lbl_navQueue').textContent = t.navQueue;
-      el('lbl_navMembers').textContent = t.navMembers;
-      el('lbl_navProfile').textContent = t.navProfile;
-      el('lbl_navLogs').textContent = t.navLogs;
-      el('lbl_guideTitle').textContent = t.guideTitle;
-      el('lbl_s1Title').textContent = t.s1Title;
-      el('lbl_s1Desc').textContent = t.s1Desc;
-      el('lbl_s2Title').textContent = t.s2Title;
-      el('lbl_s2Desc').textContent = t.s2Desc;
-      el('lbl_s3Title').textContent = t.s3Title;
-      el('lbl_s3Desc').textContent = t.s3Desc;
-
-      document.querySelectorAll('.lang-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.lang === st.lang);
-      });
-      switchPage(st.activePage);
-    }
-
-    // Sidebar Toggle (Desktop collapse / Mobile drawer)
-    el('toggleSidebarBtn').addEventListener('click', () => {
+    $('menuBtn').addEventListener('click', () => {
       if (window.innerWidth <= 860) {
-        el('adminSidebar').classList.toggle('mobile-open');
-        el('drawerBackdrop').classList.toggle('open', el('adminSidebar').classList.contains('mobile-open'));
+        $('sidebar').classList.toggle('mobile-open');
+        $('backdrop').classList.toggle('open', $('sidebar').classList.contains('mobile-open'));
       } else {
-        st.sidebarCollapsed = !st.sidebarCollapsed;
-        el('adminSidebar').classList.toggle('collapsed', st.sidebarCollapsed);
-        saveState();
+        $('sidebar').classList.toggle('collapsed');
       }
     });
 
-    el('drawerBackdrop').addEventListener('click', () => {
-      el('adminSidebar').classList.remove('mobile-open');
-      el('drawerBackdrop').classList.remove('open');
+    $('backdrop').addEventListener('click', () => {
+      $('sidebar').classList.remove('mobile-open');
+      $('backdrop').classList.remove('open');
     });
 
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchPage(btn.dataset.page));
-    });
-
-    el('goMembersShortcutBtn').addEventListener('click', () => switchPage('members'));
-
-    document.querySelectorAll('.lang-btn').forEach(btn => {
-      btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
-    });
-
-    // Queue Page Logic
-    el('messageTemplateInput').value = st.template;
-
-    function updateDetectedLink() {
-      const found = extractZoomUrl(st.template);
-      const box = el('detectedLinkInfo');
+    $('templateInput').value = state.template;
+    function checkLinkBox() {
+      const found = extractZoomUrl(state.template);
       if (found) {
-        box.className = 'status-ok';
-        box.textContent = `Zoom Link Ready: ${found}`;
+        $('linkStatus').className = 'status-ok';
+        $('linkStatus').textContent = 'Zoom Link Detected: ' + found;
       } else {
-        box.className = 'status-warn';
-        box.textContent = 'Zoom Link Not Found: Paste a valid zoom.us link inside the message above.';
+        $('linkStatus').className = 'status-warn';
+        $('linkStatus').textContent = 'No zoom.us link found in message above.';
       }
     }
 
-    el('messageTemplateInput').addEventListener('input', () => {
-      st.template = el('messageTemplateInput').value;
-      saveState();
-      updateDetectedLink();
+    $('templateInput').addEventListener('input', () => {
+      state.template = $('templateInput').value;
+      save();
+      checkLinkBox();
     });
 
-    function getCurrentQueueMember() {
-      return st.members.find(m => m.id === queueIds[queueIndex]) || null;
-    }
+    $('quickGenerateBtn').addEventListener('click', () => {
+      const tempName = $('quickNameInput').value.trim() || 'Guest';
+      const msg = makePersonalizedMsg({ name: tempName, familyMember: false });
+      if (!msg) return alert('Paste a valid zoom.us link first.');
+      $('queueBox').classList.remove('hidden');
+      $('queueLabel').textContent = 'Single Preview: ' + tempName;
+      $('queueMsgPreview').textContent = msg;
+      $('waSendLink').href = 'https://wa.me/?text=' + encodeURIComponent(msg);
+      $('markSentBtn').classList.add('hidden');
+    });
 
-    function renderQueueStep() {
-      const member = getCurrentQueueMember();
-      if (!member) {
-        el('queueRunner').classList.add('hidden');
-        return;
-      }
-      const msg = buildPersonalizedMessage(member);
-      if (!msg) {
-        alert('Please paste a valid Zoom link inside the message box first.');
-        el('queueRunner').classList.add('hidden');
-        return;
-      }
+    function renderQueueItem() {
+      const member = state.members.find(m => m.id === queueIds[queueIdx]);
+      if (!member) return $('queueBox').classList.add('hidden');
+      const msg = makePersonalizedMsg(member);
+      if (!msg) return alert('Paste a valid zoom.us link first.');
       const phone = cleanPhone(member.mobile);
-      el('queueRunner').classList.remove('hidden');
-      el('queueStatus').textContent = `Queue ${queueIndex + 1} of ${queueIds.length}: ${member.name} (${phone})`;
-      el('queuePreview').textContent = msg;
-      el('openWaLink').href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+      $('markSentBtn').classList.remove('hidden');
+      $('queueBox').classList.remove('hidden');
+      $('queueLabel').textContent = `Queue ${queueIdx + 1}/${queueIds.length}: ${member.name} (${phone || 'No phone'})`;
+      $('queueMsgPreview').textContent = msg;
+      $('waSendLink').href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
     }
 
-    el('startQueueBtn').addEventListener('click', () => {
-      if (!extractZoomUrl(st.template)) {
-        alert('No valid zoom.us link found inside message.');
-        return;
-      }
-      const selected = st.members.filter(m => m.selected);
-      if (!selected.length) {
-        alert('Please select at least one member in Members & Flags.');
-        switchPage('members');
-        return;
-      }
+    $('startQueueBtn').addEventListener('click', () => {
+      const selected = state.members.filter(m => m.selected);
+      if (!selected.length) return alert('Select at least one member in Members & Flags.');
+      if (!extractZoomUrl(state.template)) return alert('Paste a valid zoom.us link first.');
       queueIds = selected.map(m => m.id);
-      queueIndex = 0;
-      renderQueueStep();
+      queueIdx = 0;
+      renderQueueItem();
     });
 
-    el('markSentNextBtn').addEventListener('click', () => {
-      const member = getCurrentQueueMember();
+    $('markSentBtn').addEventListener('click', () => {
+      const member = state.members.find(m => m.id === queueIds[queueIdx]);
       if (member) {
-        const nowDate = todayISO();
-        const generatedLink = buildPersonalizedZoomUrl(member);
-        const unameUsed = buildUname(member);
-
-        member.lastSentDate = nowDate;
+        const d = todayStr();
+        member.lastSentDate = d;
         member.sendCount = Number(member.sendCount || 0) + 1;
-
-        st.sentLogs.unshift({
-          id: String(Date.now()) + '_' + member.id,
-          memberId: member.id,
+        state.logs.unshift({
           memberName: member.name,
           mobile: member.mobile,
-          uname: unameUsed,
-          generatedLink,
-          sentDate: nowDate
+          uname: makeUname(member),
+          generatedLink: makePersonalizedUrl(member),
+          sentDate: d
         });
-        saveState();
+        save();
       }
-
-      queueIndex += 1;
-      if (queueIndex < queueIds.length) {
-        renderQueueStep();
-      } else {
-        el('queueRunner').classList.add('hidden');
-        alert('Queue completed!');
+      queueIdx += 1;
+      if (queueIdx < queueIds.length) renderQueueItem();
+      else {
+        $('queueBox').classList.add('hidden');
+        alert('Queue finished.');
       }
     });
 
-    el('stopQueueBtn').addEventListener('click', () => el('queueRunner').classList.add('hidden'));
+    $('stopQueueBtn').addEventListener('click', () => $('queueBox').classList.add('hidden'));
 
-    // Members Page Logic
-    function toggleClosingDateBox() {
-      el('closingDateBox').classList.toggle('hidden', !el('mClosingFlag').checked);
-    }
-    el('mClosingFlag').addEventListener('change', toggleClosingDateBox);
-
-    el('mFamily').addEventListener('change', () => {
-      if (el('mFamily').checked) {
-        if (!st.profile?.uplineCode?.trim()) {
-          alert('Please add your Upline Code in Profile & Settings first before marking a Family Member.');
-          el('mFamily').checked = false;
-          return;
-        }
-        el('mNewD1').checked = false;
-      } else {
-        el('mNewD1').checked = true;
-      }
+    $('mCloseFlag').addEventListener('change', () => {
+      $('closeDateWrap').classList.toggle('hidden', !$('mCloseFlag').checked);
     });
 
-    el('mNewD1').addEventListener('change', () => {
-      if (el('mNewD1').checked) el('mFamily').checked = false;
+    $('mFamily').addEventListener('change', () => {
+      if ($('mFamily').checked && !state.profile?.uplineCode?.trim()) {
+        alert('Add Upline Code in Profile & Settings first.');
+        $('mFamily').checked = false;
+      }
     });
 
     function renderMembers() {
-      const list = el('memberList');
-      if (!st.members.length) {
-        list.innerHTML = '<p class="sub">No members added yet.</p>';
+      const box = $('memberList');
+      if (!state.members.length) {
+        box.innerHTML = '<p class="sub">No members added yet.</p>';
         return;
       }
-      const isFamilyModeOn = st.settings?.includeDayTag !== false;
-
-      list.innerHTML = st.members.map(m => {
+      box.innerHTML = state.members.map(m => {
         const sends = Number(m.sendCount || 0);
-        const canAddClosing = !m.familyMember && sends >= 3;
-        const pUrl = buildPersonalizedZoomUrl(m);
-        const isActiveFamily = m.familyMember && isFamilyModeOn;
-
+        const canClose = !m.familyMember && sends >= 3;
         return `
-          <div class="member-item">
+          <div class="member-card">
             <div class="member-left">
-              <input type="checkbox" class="m-select" data-id="${m.id}" ${m.selected ? 'checked' : ''} />
+              <input type="checkbox" class="sel-cb" data-id="${esc(m.id)}" ${m.selected ? 'checked' : ''} />
               <div>
-                <strong>${escapeHtml(m.name)}</strong> <span class="sub">(${escapeHtml(m.mobile)})</span>
+                <strong>${esc(m.name)}</strong> <span class="sub">(${esc(m.mobile)})</span>
                 <div>
-                  ${!isActiveFamily ? '<span class="pill pill-new">NEW / Guest</span>' : ''}
-                  ${m.familyMember ? '<span class="pill pill-fm">Family Member</span>' : ''}
-                  ${m.nastoStart ? '<span class="pill pill-ns">Nasto Start</span>' : ''}
-                  ${m.vp ? `<span class="pill pill-vp">${escapeHtml(m.vp)}</span>` : ''}
-                  ${m.closingDate ? `<span class="pill pill-cd">Closing: ${escapeHtml(m.closingDate)}</span>` : ''}
-                  <span class="pill pill-cnt">Sent Count: ${sends}</span>
+                  ${m.familyMember ? '<span class="pill">Family Member</span>' : '<span class="pill">NEW / Guest</span>'}
+                  ${m.nastoStart ? '<span class="pill">Nasto Start</span>' : ''}
+                  ${m.vp ? `<span class="pill">${esc(m.vp)}</span>` : ''}
+                  ${m.closingDate ? `<span class="pill">Closing: ${esc(m.closingDate)}</span>` : ''}
+                  <span class="pill">Sent: ${sends}</span>
                 </div>
-                <div class="mono" style="margin-top:6px;">uname: ${escapeHtml(buildUname(m))}</div>
-                ${pUrl ? `<div class="mono">${escapeHtml(pUrl)}</div>` : ''}
+                <div class="mono" style="margin-top:6px;">uname: ${esc(makeUname(m))}</div>
               </div>
             </div>
             <div class="btn-row" style="margin-top:0;">
-              ${canAddClosing ? `<button type="button" class="btn warn" onclick="quickClosingDate('${m.id}')">Add Closing Date</button>` : ''}
-              <button type="button" class="btn secondary" onclick="editMember('${m.id}')">Edit</button>
-              <button type="button" class="btn danger" onclick="deleteMember('${m.id}')">Delete</button>
+              ${canClose ? `<button type="button" class="btn warn" onclick="setCloseDate('${esc(m.id)}')">Add Closing Date</button>` : ''}
+              <button type="button" class="btn secondary" onclick="editM('${esc(m.id)}')">Edit</button>
+              <button type="button" class="btn danger" onclick="delM('${esc(m.id)}')">Delete</button>
             </div>
           </div>
         `;
       }).join('');
 
-      document.querySelectorAll('.m-select').forEach(cb => {
+      document.querySelectorAll('.sel-cb').forEach(cb => {
         cb.addEventListener('change', () => {
-          const item = st.members.find(x => x.id === cb.dataset.id);
-          if (item) {
-            item.selected = cb.checked;
-            saveState();
-          }
+          const item = state.members.find(x => x.id === cb.dataset.id);
+          if (item) { item.selected = cb.checked; save(); }
         });
       });
     }
 
-    window.quickClosingDate = function(id) {
-      const m = st.members.find(x => x.id === id);
+    window.setCloseDate = function(id) {
+      const m = state.members.find(x => x.id === id);
       if (!m || m.familyMember || Number(m.sendCount || 0) < 3) return;
-      const picked = prompt('Enter Closing Date (YYYY-MM-DD):', m.closingDate || todayISO());
-      if (picked && picked.trim()) {
-        m.closingDate = picked.trim();
-        saveState();
-        renderMembers();
-      }
+      const val = prompt('Enter Closing Date (YYYY-MM-DD):', m.closingDate || todayStr());
+      if (val && val.trim()) { m.closingDate = val.trim(); save(); renderMembers(); }
     };
 
-    window.editMember = function(id) {
-      const m = st.members.find(x => x.id === id);
+    window.editM = function(id) {
+      const m = state.members.find(x => x.id === id);
       if (!m) return;
-      el('editMemberId').value = m.id;
-      el('mName').value = m.name;
-      el('mMobile').value = m.mobile;
-      el('mVp').value = m.vp || '';
-      el('mFamily').checked = !!m.familyMember;
-      el('mNewD1').checked = !m.familyMember;
-      el('mNasto').checked = !!m.nastoStart;
-      el('mClosingFlag').checked = !!m.closingDate;
-      el('mClosingDate').value = m.closingDate || '';
-      toggleClosingDateBox();
-      el('saveMemberBtn').textContent = 'Update Member';
-      el('cancelEditBtn').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      $('editId').value = m.id;
+      $('mName').value = m.name;
+      $('mMobile').value = m.mobile;
+      $('mVp').value = m.vp || '';
+      $('mFamily').checked = !!m.familyMember;
+      $('mNasto').checked = !!m.nastoStart;
+      $('mCloseFlag').checked = !!m.closingDate;
+      $('mCloseDate').value = m.closingDate || '';
+      $('closeDateWrap').classList.toggle('hidden', !m.closingDate);
+      $('cancelEditBtn').classList.remove('hidden');
     };
 
-    window.deleteMember = function(id) {
-      st.members = st.members.filter(x => x.id !== id);
-      saveState();
+    window.delM = function(id) {
+      state.members = state.members.filter(x => x.id !== id);
+      save();
       renderMembers();
     };
 
-    function resetMemberForm() {
-      el('memberForm').reset();
-      el('editMemberId').value = '';
-      el('mNewD1').checked = true;
-      el('mClosingFlag').checked = false;
-      el('mClosingDate').value = '';
-      toggleClosingDateBox();
-      el('saveMemberBtn').textContent = 'Add Member';
-      el('cancelEditBtn').classList.add('hidden');
+    function resetMForm() {
+      $('memberForm').reset();
+      $('editId').value = '';
+      $('closeDateWrap').classList.add('hidden');
+      $('cancelEditBtn').classList.add('hidden');
     }
 
-    el('cancelEditBtn').addEventListener('click', resetMemberForm);
+    $('cancelEditBtn').addEventListener('click', resetMForm);
 
-    el('memberForm').addEventListener('submit', e => {
+    $('memberForm').addEventListener('submit', e => {
       e.preventDefault();
-      const isFamily = el('mFamily').checked;
-      if (isFamily && !st.profile?.uplineCode?.trim()) {
-        alert('Upline Code is required in Profile & Settings to save a Family Member.');
-        return;
+      const isFam = $('mFamily').checked;
+      if (isFam && !state.profile?.uplineCode?.trim()) {
+        return alert('Add Upline Code in Profile & Settings first.');
       }
-      const existingId = el('editMemberId').value;
-      const existing = st.members.find(x => x.id === existingId);
-
-      const payload = {
-        id: existingId || String(Date.now()),
-        name: el('mName').value.trim(),
-        mobile: el('mMobile').value.trim(),
-        vp: el('mVp').value.trim(),
-        familyMember: isFamily,
-        newD1: !isFamily,
-        nastoStart: el('mNasto').checked,
-        closingDate: el('mClosingFlag').checked ? (el('mClosingDate').value || todayISO()) : (existing?.closingDate || ''),
-        dayCount: existing?.dayCount || 1,
-        lastSentDate: existing?.lastSentDate || '',
-        sendCount: existing?.sendCount || 0,
-        selected: existing ? existing.selected : true
+      const id = $('editId').value || String(Date.now());
+      const prev = state.members.find(x => x.id === id);
+      const item = {
+        id,
+        name: $('mName').value.trim(),
+        mobile: $('mMobile').value.trim(),
+        vp: $('mVp').value.trim(),
+        familyMember: isFam,
+        nastoStart: $('mNasto').checked,
+        closingDate: $('mCloseFlag').checked ? ($('mCloseDate').value || todayStr()) : (prev?.closingDate || ''),
+        sendCount: prev?.sendCount || 0,
+        lastSentDate: prev?.lastSentDate || '',
+        selected: prev ? prev.selected : true
       };
-
-      if (existing) {
-        const idx = st.members.findIndex(x => x.id === existingId);
-        st.members[idx] = payload;
-      } else {
-        st.members.unshift(payload);
-      }
-      saveState();
-      resetMemberForm();
+      const idx = state.members.findIndex(x => x.id === id);
+      if (idx >= 0) state.members[idx] = item;
+      else state.members.unshift(item);
+      save();
+      resetMForm();
       renderMembers();
     });
 
-    el('selectAllBtn').addEventListener('click', () => {
-      const allSelected = st.members.length > 0 && st.members.every(m => m.selected);
-      st.members.forEach(m => { m.selected = !allSelected; });
-      saveState();
+    $('toggleSelectBtn').addEventListener('click', () => {
+      const all = state.members.length > 0 && state.members.every(m => m.selected);
+      state.members.forEach(m => { m.selected = !all; });
+      save();
       renderMembers();
     });
 
-    // Profile & Settings Page Logic
-    if (st.profile) {
-      el('pFirstName').value = st.profile.firstName || '';
-      el('pLastName').value = st.profile.lastName || '';
-      el('pMobile').value = st.profile.mobile || '';
-      el('pCity').value = st.profile.city || '';
-      el('pDob').value = st.profile.dob || '';
-      el('pUplineCode').value = st.profile.uplineCode || '';
+    if (state.profile) {
+      $('pFirst').value = state.profile.firstName || '';
+      $('pLast').value = state.profile.lastName || '';
+      $('pMobile').value = state.profile.mobile || '';
+      $('pCity').value = state.profile.city || '';
+      $('pDob').value = state.profile.dob || '';
+      $('pCode').value = state.profile.uplineCode || '';
     }
-    el('optIncludeDayTag').checked = st.settings?.includeDayTag !== false;
+    $('setFamilyMode').checked = !!state.settings.familyMode;
 
-    el('profileForm').addEventListener('submit', e => {
+    $('profileForm').addEventListener('submit', e => {
       e.preventDefault();
-      st.profile = {
-        firstName: el('pFirstName').value.trim(),
-        lastName: el('pLastName').value.trim(),
-        mobile: el('pMobile').value.trim(),
-        city: el('pCity').value.trim(),
-        dob: el('pDob').value,
-        uplineCode: el('pUplineCode').value.trim()
+      state.profile = {
+        firstName: $('pFirst').value.trim(),
+        lastName: $('pLast').value.trim(),
+        mobile: $('pMobile').value.trim(),
+        city: $('pCity').value.trim(),
+        dob: $('pDob').value,
+        uplineCode: $('pCode').value.trim()
       };
-      saveState();
-      alert('Profile saved!');
+      save();
+      alert('Profile saved.');
     });
 
-    el('saveSettingsBtn').addEventListener('click', () => {
-      st.settings = {
-        ...(st.settings || {}),
-        includeDayTag: el('optIncludeDayTag').checked
-      };
-      saveState();
-      const s = el('settingsStatus');
-      s.classList.remove('hidden');
-      setTimeout(() => s.classList.add('hidden'), 2000);
+    $('saveSettingsBtn').addEventListener('click', () => {
+      state.settings.familyMode = $('setFamilyMode').checked;
+      save();
+      alert('Settings saved.');
     });
 
-    // Logs Page Logic
     function renderLogs() {
-      const box = el('sentLogsList');
-      if (!st.sentLogs.length) {
-        box.innerHTML = '<p class="sub">No sent links recorded yet.</p>';
+      const box = $('logsList');
+      if (!state.logs.length) {
+        box.innerHTML = '<p class="sub">No sent links logged yet.</p>';
         return;
       }
-      box.innerHTML = st.sentLogs.slice(0, 50).map(log => `
-        <div class="log-item">
+      box.innerHTML = state.logs.slice(0, 40).map(l => `
+        <div class="log-card">
           <div>
-            <strong>${escapeHtml(log.memberName)}</strong> <span class="sub">(${escapeHtml(log.mobile)})</span>
-            <div class="sub">Date: ${escapeHtml(log.sentDate)} | uname: ${escapeHtml(log.uname)}</div>
-            <div class="mono">${escapeHtml(log.generatedLink)}</div>
+            <strong>${esc(l.memberName)}</strong> <span class="sub">(${esc(l.mobile)} | ${esc(l.sentDate)})</span>
+            <div class="mono">uname: ${esc(l.uname)}</div>
+            <div class="mono">${esc(l.generatedLink)}</div>
           </div>
         </div>
       `).join('');
     }
 
-    el('clearLogsBtn').addEventListener('click', () => {
-      st.sentLogs = [];
-      saveState();
+    $('clearLogsBtn').addEventListener('click', () => {
+      state.logs = [];
+      save();
       renderLogs();
     });
 
-    // Initial Boot
-    if (st.sidebarCollapsed && window.innerWidth > 860) {
-      el('adminSidebar').classList.add('collapsed');
-    }
-    updateFooterAndUser();
-    applyLanguage(st.lang);
+    refreshBadges();
+    showView(state.view);
   </script>
 </body>
 </html>
