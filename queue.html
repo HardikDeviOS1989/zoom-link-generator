@@ -52,9 +52,14 @@
 
     function updateDetected() {
       const found = extractZoomUrl(st.template);
-      el('detectedLinkInfo').textContent = found
-        ? `Detected Zoom link: ${found}`
-        : 'Detected Zoom link: None';
+  const info = el('detectedLinkInfo');
+  if (found) {
+    info.className = 'status-ok';
+    info.textContent = `Zoom Link Ready: ${found}`;
+  } else {
+    info.className = 'status-warn';
+    info.textContent = 'Zoom Link Not Found: Please paste a valid zoom.us link inside message.';
+  }
     }
 
     function renderSentLogs() {
