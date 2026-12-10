@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Message & WhatsApp Queue - Zoom Link Editor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <div id="headerMount"></div>
+
+    <section class="card">
+      <h2>Message Template & Zoom Link Extractor</h2>
+      <label for="messageTemplateInput">Paste full message containing Zoom link</label>
+      <textarea id="messageTemplateInput"></textarea>
+      <div class="sub" id="detectedLinkInfo" style="margin-top:8px;"></div>
+      <div class="btn-row">
+        <button type="button" class="whatsapp" id="startQueueBtn">Start WhatsApp Queue (Selected Members)</button>
+      </div>
+
+      <div id="queueRunner" class="queue-box hidden">
+        <div id="queueStatus" style="font-weight:700; margin-bottom:8px;"></div>
+        <div class="mono" id="queuePreview"></div>
+        <div class="btn-row">
+          <a id="openWaLink" href="#" target="_blank" rel="noopener" class="btn whatsapp">Open Next WhatsApp Chat</a>
+          <button type="button" class="primary" id="markSentNextBtn">Mark Sent & Next</button>
+          <button type="button" class="danger" id="stopQueueBtn">Stop Queue</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="top-bar">
+        <h2>Sent Links Log (Database)</h2>
+        <button type="button" class="danger" id="clearLogsBtn">Clear Logs</button>
+      </div>
+      <div id="sentLogsList" class="logs-list"></div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const st = loadAppState();
+    mountHeader(st, 'queue');
+    const el = id => document.getElementById(id);
+
+    let queueIds = [];
+    let queueIndex = 0;
+
+    el('messageTemplateInput').value = st.template;
+
+    function updateDetected() {
+      const found = extractZoomUrl(st.template);
+      el('detectedLinkInfo').textContent = found
+        ? `Detected Zoom link: ${found}`
+        : 'Detected Zoom link: None';
+    }
+
+    function renderSentLogs() {
+      const container = el('sentLogsList');
+      if (!st.sentLogs.length) {
+        container.innerHTML = '<p class="sub">No sent links recorded yet.</p>';
+        return;
+      }
+      container.innerHTML = st.sentLogs.slice(0, 30).map(log => `
+        <div class="log-item">
+          <div>
+            <strong>${escapeHtml(log.memberName)}</strong> <span class="sub">(${escapeHtml(log.mobile)})</span>
+            <div class="sub">Date: ${escapeHtml(log.sentDate)} | uname: ${escapeHtml(log.uname)}</div>
+            <div class="mono">${escapeHtml(log.generatedLink)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function getCurrentMember() {
+      const id = queueIds[queueIndex];
+      return st.members.find(m => m.id === id) || null;
+    }
+
+    function renderQueueStep() {
+      const member = getCurrentMember();
+      if (!member) {
+        el('queueRunner').classList.add('hidden');
+        return;
+      }
+      const msg = buildPersonalizedMessage(member, st.profile, st.template);
+      if (!msg) {
+        alert('No valid Zoom link found inside message.');
+        el('queueRunner').classList.add('hidden');
+        return;
+      }
+      const phone = cleanPhone(member.mobile);
+      el('queueRunner').classList.remove('hidden');
+      el('queueStatus').textContent = `Queue ${queueIndex + 1} of ${queueIds.length}: ${member.name} (${phone})`;
+      el('queuePreview').textContent = msg;
+      el('openWaLink').href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+    }
+
+    el('messageTemplateInput').addEventListener('input', () => {
+      st.template = el('messageTemplateInput').value;
+      saveAppState(st);
+      updateDetected();
+    });
+
+    el('startQueueBtn').addEventListener('click', () => {
+      if (!extractZoomUrl(st.template)) {
+        alert('Please include a valid zoom.us link in the message.');
+        return;
+      }
+      const selected = st.members.filter(m => m.selected);
+      if (!selected.length) {
+        alert('Please select members on the Members page first.');
+        return;
+      }
+      queueIds = selected.map(m => m.id);
+      queueIndex = 0;
+      renderQueueStep();
+    });
+
+    el('markSentNextBtn').addEventListener('click', () => {
+      const member = getCurrentMember();
+      if (member) {
+        const nowDate = todayISO();
+        const generatedLink = buildPersonalizedZoomUrl(member, st.profile, st.template);
+        const unameUsed = buildUname(member, st.profile);
+
+        if (!member.familyMember) {
+          if (member.lastSentDate && nowDate > member.lastSentDate) {
+            member.dayCount = Math.max(1, Number(member.dayCount || 1)) + 1;
+          } else {
+            member.dayCount = Math.max(1, Number(member.dayCount || 1));
+          }
+        }
+
+        member.lastSentDate = nowDate;
+        member.sendCount = Number(member.sendCount || 0) + 1;
+
+        st.sentLogs.unshift({
+          id: String(Date.now()) + '_' + member.id,
+          memberId: member.id,
+          memberName: member.name,
+          mobile: member.mobile,
+          uname: unameUsed,
+          generatedLink,
+          sentDate: nowDate
+        });
+
+        saveAppState(st);
+        renderSentLogs();
+      }
+
+      queueIndex += 1;
+      if (queueIndex < queueIds.length) {
+        renderQueueStep();
+      } else {
+        el('queueRunner').classList.add('hidden');
+        alert('Queue completed!');
+      }
+    });
+
+    el('stopQueueBtn').addEventListener('click', () => {
+      el('queueRunner').classList.add('hidden');
+    });
+
+    el('clearLogsBtn').addEventListener('click', () => {
+      st.sentLogs = [];
+      saveAppState(st);
+      renderSentLogs();
+    });
+
+    updateDetected();
+    renderSentLogs();
+  </script>
+</body>
+</html>
