@@ -39,13 +39,13 @@ const i18n = {
     pageMembers: 'Members & Flags',
     pageProfile: 'Profile & Account Settings',
     pageLogs: 'Sent Links Database Log',
-    guideTitle: 'Easy Step Guide (No Confusion)',
-    s1Title: 'Step 1: Paste Message',
-    s1Desc: 'Zoom link message box ma mukvo.',
-    s2Title: 'Step 2: Select Member',
-    s2Desc: 'Members tab ma name & flag check karo.',
-    s3Title: 'Step 3: Send & Next',
-    s3Desc: 'WhatsApp kholi send karo ane Next dabavo.'
+    guideTitle: 'Simple Flow — What To Do Next',
+    s1Title: '1. Paste Message',
+    s1Desc: 'Keep Zoom link in message box.',
+    s2Title: '2. Select People',
+    s2Desc: 'Tick members & flags in Members tab.',
+    s3Title: '3. Send & Next',
+    s3Desc: 'Open WhatsApp, send & tap Next.'
   },
   gu: {
     brandSub: 'વેલનેસ લિંક સ્ટુડિયો',
@@ -58,13 +58,13 @@ const i18n = {
     pageMembers: 'મેમ્બર્સ અને ફ્લેગ્સ',
     pageProfile: 'પ્રોફાઇલ અને એકાઉન્ટ સેટિંગ્સ',
     pageLogs: 'મોકલેલી લિંક્સ ડેટાબેઝ લોગ',
-    guideTitle: 'સરળ માર્ગદર્શન — પગલે પગલે શું કરવું',
-    s1Title: 'પગલું 1: મેસેજ મૂકો',
-    s1Desc: 'Zoom લિંક વાળો મેસેજ બોક્સમાં પેસ્ટ કરો.',
-    s2Title: 'પગલું 2: મેમ્બર પસંદ કરો',
-    s2Desc: 'Members ટેબમાં નામ અને ફ્લેગ ચેક કરો.',
-    s3Title: 'પગલું 3: મોકલો અને Next',
-    s3Desc: 'WhatsApp માં મોકલી અહીં Mark Sent & Next દબાવો.'
+    guideTitle: 'સરળ માર્ગદર્શન — આગળ શું કરવું',
+    s1Title: '૧. મેસેજ મૂકો',
+    s1Desc: 'Zoom લિંક વાળો મેસેજ બોક્સમાં રાખો.',
+    s2Title: '૨. નામ પસંદ કરો',
+    s2Desc: 'Members માં નામ અને ફ્લેગ ટીક કરો.',
+    s3Title: '૩. મોકલો અને Next',
+    s3Desc: 'WhatsApp માં મોકલી Mark Sent & Next દબાવો.'
   },
   hi: {
     brandSub: 'वेलनेस लिंक स्टूडियो',
@@ -78,26 +78,31 @@ const i18n = {
     pageProfile: 'प्रोफ़ाइल और अकाउंट सेटिंग्स',
     pageLogs: 'भेजे गए लिंक डेटाबेस लॉग',
     guideTitle: 'आसान गाइड — आगे क्या करना है',
-    s1Title: 'कदम 1: मैसेज रखें',
-    s1Desc: 'Zoom लिंक वाला मैसेज बॉक्स में पेस्ट करें।',
-    s2Title: 'कदम 2: मेंबर चुनें',
-    s2Desc: 'Members टैब में नाम और फ़्लैग देखें।',
-    s3Title: 'कदम 3: भेजें और Next',
-    s3Desc: 'WhatsApp पर भेजकर यहाँ Mark Sent & Next दबाएं।'
+    s1Title: '१. मैसेज रखें',
+    s1Desc: 'Zoom लिंक वाला मैसेज बॉक्स में रखें।',
+    s2Title: '२. नाम चुनें',
+    s2Desc: 'Members में नाम और फ़्लैग चुनें।',
+    s3Title: '३. भेजें और Next',
+    s3Desc: 'WhatsApp पर भेजकर Mark Sent & Next दबाएं।'
   }
 };
 
-const WELLNESS_GUIDE_SVG = `
-<svg width="112" height="80" viewBox="0 0 112 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Wellness guide illustration">
-  <rect width="112" height="80" rx="12" fill="#e3f2e8"/>
-  <circle cx="56" cy="40" r="24" fill="#c7e5d1"/>
-  <path d="M56 58C56 42 44 30 28 30C28 46 40 58 56 58Z" fill="#2f855a"/>
-  <path d="M56 58C56 42 68 30 84 30C84 46 72 58 56 58Z" fill="#48a878"/>
-  <path d="M56 22C50 28 50 36 56 42C62 36 62 28 56 22Z" fill="#76c79e"/>
-  <circle cx="88" cy="20" r="6" fill="#229954"/>
-  <path d="M85.5 20L87.3 21.8L90.8 18.2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-`;
+function getPageIllustration(activeKey) {
+  const icons = {
+    queue: `<path d="M26 42H62L52 32M62 42L52 52" stroke="#1f7a4c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="80" cy="42" r="11" fill="#229954"/><path d="M77 42L79.3 44.3L83.5 39.8" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+    members: `<circle cx="42" cy="33" r="9" fill="#2b7a52"/><path d="M26 55C26 47 33 42 42 42C51 42 58 47 58 55" fill="#43a070"/><circle cx="71" cy="35" r="7.5" fill="#68b98f"/><path d="M60 55C60 49 65 45 71 45C77 45 82 49 82 55" fill="#7dc6a1"/>`,
+    profile: `<circle cx="56" cy="31" r="10" fill="#2b7a52"/><path d="M36 57C36 47 45 42 56 42C67 42 76 47 76 57" fill="#43a070"/>`,
+    logs: `<rect x="34" y="22" width="44" height="36" rx="6" fill="#2b7a52"/><path d="M43 33H69M43 41H69M43 49H59" stroke="#eef7f1" stroke-width="3" stroke-linecap="round"/>`
+  };
+  const body = icons[activeKey] || icons.queue;
+  return `
+    <svg width="114" height="80" viewBox="0 0 112 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect width="112" height="80" rx="12" fill="#e2f1e7"/>
+      <circle cx="56" cy="40" r="27" fill="#cce8d6" opacity="0.65"/>
+      ${body}
+    </svg>
+  `;
+}
 
 function todayISO() {
   const d = new Date();
@@ -249,7 +254,7 @@ function mountShell(st, activeKey) {
 
         <main class="content">
           <div class="guide-banner">
-            <div class="guide-art">${WELLNESS_GUIDE_SVG}</div>
+            <div class="guide-art">${getPageIllustration(activeKey)}</div>
             <div>
               <h2 class="guide-title">${t.guideTitle}</h2>
               <div class="guide-steps">
