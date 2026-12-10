@@ -3,89 +3,126 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Profile & Home - Zoom Link Editor</title>
+  <title>Profile & Settings - Wellness Link Admin</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app">
-    <div id="headerMount"></div>
-
-    <section class="card">
-      <h2>Sign Up / Login Profile</h2>
-      <form id="profileForm">
-        <div class="grid-2">
-          <div>
-            <label for="pFirstName">First Name *</label>
-            <input id="pFirstName" type="text" required placeholder="Hardik" />
-          </div>
-          <div>
-            <label for="pLastName">Last Name *</label>
-            <input id="pLastName" type="text" required placeholder="Nandha" />
-          </div>
-        </div>
-        <div class="grid-3">
-          <div>
-            <label for="pMobile">Mobile No. *</label>
-            <input id="pMobile" type="tel" required placeholder="919106677157" />
-          </div>
-          <div>
-            <label for="pCity">City *</label>
-            <input id="pCity" type="text" required placeholder="Ahmedabad" />
-          </div>
-          <div>
-            <label for="pDob">DOB *</label>
-            <input id="pDob" type="date" required />
-          </div>
-        </div>
-        <div>
-          <label for="pUplineCode">Upline Code (Required when marking Family Member)</label>
-          <input id="pUplineCode" type="text" placeholder="e.g. JAV" />
-        </div>
-        <div class="btn-row">
-          <button type="submit" class="primary">Save Profile</button>
-          <a href="members.html" class="btn secondary">Go to Members</a>
-          <a href="queue.html" class="btn whatsapp">Go to WhatsApp Queue</a>
-        </div>
-      </form>
-    </section>
-
-    <section class="card">
-      <h2>Quick Summary</h2>
-      <p class="sub" id="summaryText"></p>
-    </section>
-  </div>
-
   <script src="app.js"></script>
   <script>
-    const st = loadAppState();
-    mountHeader(st, 'index');
+    const params = new URLSearchParams(location.search);
+    if (params.get('tab') !== 'profile') {
+      location.replace('queue.html');
+    } else {
+      const st = loadAppState();
+      const content = mountShell(st, 'profile');
 
-    if (st.profile) {
-      document.getElementById('pFirstName').value = st.profile.firstName || '';
-      document.getElementById('pLastName').value = st.profile.lastName || '';
-      document.getElementById('pMobile').value = st.profile.mobile || '';
-      document.getElementById('pCity').value = st.profile.city || '';
-      document.getElementById('pDob').value = st.profile.dob || '';
-      document.getElementById('pUplineCode').value = st.profile.uplineCode || '';
+      content.innerHTML = `
+        <section class="card">
+          <h2>Sign Up / Login Profile</h2>
+          <form id="profileForm">
+            <div class="grid-2">
+              <div>
+                <label for="pFirstName">First Name *</label>
+                <input id="pFirstName" type="text" required placeholder="Hardik" />
+              </div>
+              <div>
+                <label for="pLastName">Last Name *</label>
+                <input id="pLastName" type="text" required placeholder="Nandha" />
+              </div>
+            </div>
+            <div class="grid-3">
+              <div>
+                <label for="pMobile">Mobile No. *</label>
+                <input id="pMobile" type="tel" required placeholder="919106677157" />
+              </div>
+              <div>
+                <label for="pCity">City *</label>
+                <input id="pCity" type="text" required placeholder="Ahmedabad" />
+              </div>
+              <div>
+                <label for="pDob">DOB *</label>
+                <input id="pDob" type="date" required />
+              </div>
+            </div>
+            <div>
+              <label for="pUplineCode">Upline Code (Required when marking Family Member)</label>
+              <input id="pUplineCode" type="text" placeholder="e.g. JAV" />
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="primary">Save Profile</button>
+              <a href="members.html" class="btn secondary">Go to Members</a>
+              <a href="queue.html" class="btn whatsapp">Go to WhatsApp Queue</a>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Link &amp; App Settings</h2>
+          <p class="sub">Control how Zoom participant names (uname) are formatted.</p>
+
+          <div class="checks" style="margin-top:14px;">
+            <label class="check-item" style="width:100%; justify-content:space-between; padding:12px 14px;">
+              <div>
+                <div style="font-weight:700;">Enable Family Member Format (CODE/Name/LoginUser)</div>
+                <div class="sub" style="margin-top:2px;">
+                  ON: CODE/Name/LoginUser (Family Member) | OFF: NEW/Name/LoginUser (Guest)
+                </div>
+              </div>
+              <input type="checkbox" id="optIncludeDayTag" style="width:20px; height:20px;" />
+            </label>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="primary" id="saveSettingsBtn">Save Settings</button>
+          </div>
+          <div id="settingsStatus" class="status-ok hidden">Settings saved!</div>
+        </section>
+
+        <section class="card">
+          <h2>Quick Summary</h2>
+          <p class="sub" id="summaryText"></p>
+        </section>
+      `;
+
+      if (st.profile) {
+        document.getElementById('pFirstName').value = st.profile.firstName || '';
+        document.getElementById('pLastName').value = st.profile.lastName || '';
+        document.getElementById('pMobile').value = st.profile.mobile || '';
+        document.getElementById('pCity').value = st.profile.city || '';
+        document.getElementById('pDob').value = st.profile.dob || '';
+        document.getElementById('pUplineCode').value = st.profile.uplineCode || '';
+      }
+
+      document.getElementById('optIncludeDayTag').checked = st.settings?.includeDayTag !== false;
+      document.getElementById('summaryText').textContent =
+        `Total Members: ${st.members.length} | Sent Link Logs: ${st.sentLogs.length}`;
+
+      document.getElementById('profileForm').addEventListener('submit', e => {
+        e.preventDefault();
+        st.profile = {
+          firstName: document.getElementById('pFirstName').value.trim(),
+          lastName: document.getElementById('pLastName').value.trim(),
+          mobile: document.getElementById('pMobile').value.trim(),
+          city: document.getElementById('pCity').value.trim(),
+          dob: document.getElementById('pDob').value,
+          uplineCode: document.getElementById('pUplineCode').value.trim()
+        };
+        saveAppState(st);
+        alert('Profile saved!');
+        location.reload();
+      });
+
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        st.settings = {
+          ...(st.settings || {}),
+          includeDayTag: document.getElementById('optIncludeDayTag').checked
+        };
+        saveAppState(st);
+        const statusEl = document.getElementById('settingsStatus');
+        statusEl.classList.remove('hidden');
+        setTimeout(() => statusEl.classList.add('hidden'), 2000);
+      });
     }
-
-    document.getElementById('summaryText').textContent =
-      `Total Members: ${st.members.length} | Sent Link Logs: ${st.sentLogs.length}`;
-
-    document.getElementById('profileForm').addEventListener('submit', e => {
-      e.preventDefault();
-      st.profile = {
-        firstName: document.getElementById('pFirstName').value.trim(),
-        lastName: document.getElementById('pLastName').value.trim(),
-        mobile: document.getElementById('pMobile').value.trim(),
-        city: document.getElementById('pCity').value.trim(),
-        dob: document.getElementById('pDob').value,
-        uplineCode: document.getElementById('pUplineCode').value.trim()
-      };
-      saveAppState(st);
-      alert('Profile saved!');
-      location.reload();
-    });
   </script>
 </body>
 </html>
