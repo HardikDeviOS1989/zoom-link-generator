@@ -182,3 +182,139 @@
   </script>
 </body>
 </html> -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#153c2b" />
+  <title>Send Link &amp; Queue - Wellness Link Studio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <script type="module">
+    import {
+      state, $, todayStr, cleanPhone, extractZoomUrl,
+      makeUname, makePersonalizedUrl, makePersonalizedMsg,
+      save, loadFromCloud, initShell
+    } from './app.js';
+
+    const root = initShell('queue', 'Send Link & WhatsApp Queue');
+
+    root.innerHTML = `
+      <div class="card">
+        <h2>Message &amp; Personalized Zoom Link</h2>
+        <label for="templateInput">Paste message containing zoom.us link</label>
+        <textarea id="templateInput"></textarea>
+        <div id="linkStatus" class="status-warn">Checking link...</div>
+
+        <label for="quickNameInput">Quick Test Name (Optional if sending to selected members)</label>
+        <input id="quickNameInput" type="text" placeholder="e.g. Rameshbhai" />
+
+        <div class="btn-row">
+          <button type="button" class="btn whatsapp" id="startQueueBtn">Start WhatsApp Queue (Selected)</button>
+          <button type="button" class="btn primary" id="quickGenerateBtn">Generate Single Preview</button>
+          <a href="members.html" class="btn secondary">Open Members</a>
+        </div>
+
+        <div id="queueBox" class="queue-box hidden">
+          <div id="queueLabel" style="font-weight:700; margin-bottom:6px;"></div>
+          <div class="mono" id="queueMsgPreview"></div>
+          <div class="btn-row">
+            <a id="waSendLink" href="#" target="_blank" rel="noopener" class="btn whatsapp">Open WhatsApp</a>
+            <button type="button" class="btn primary" id="markSentBtn">Mark Sent &amp; Next</button>
+            <button type="button" class="btn danger" id="stopQueueBtn">Close</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    let queueIds = [];
+    let queueIdx = 0;
+
+    $('templateInput').value = state.template;
+
+    function checkLinkBox() {
+      const found = extractZoomUrl(state.template);
+      if (found) {
+        $('linkStatus').className = 'status-ok';
+        $('linkStatus').textContent = 'Zoom Link Detected: ' + found;
+      } else {
+        $('linkStatus').className = 'status-warn';
+        $('linkStatus').textContent = 'No zoom.us link found in message above.';
+      }
+    }
+
+    $('templateInput').addEventListener('input', () => {
+      state.template = $('templateInput').value;
+      save();
+      checkLinkBox();
+    });
+
+    $('quickGenerateBtn').addEventListener('click', () => {
+      const tempName = $('quickNameInput').value.trim() || 'Guest';
+      const msg = makePersonalizedMsg({ name: tempName, familyMember: false });
+      if (!msg) return alert('Paste a valid zoom.us link first.');
+      $('queueBox').classList.remove('hidden');
+      $('queueLabel').textContent = 'Single Preview: ' + tempName;
+      $('queueMsgPreview').textContent = msg;
+      $('waSendLink').href = 'https://wa.me/?text=' + encodeURIComponent(msg);
+      $('markSentBtn').classList.add('hidden');
+    });
+
+    function renderQueueItem() {
+      const member = state.members.find(m => m.id === queueIds[queueIdx]);
+      if (!member) return $('queueBox').classList.add('hidden');
+      const msg = makePersonalizedMsg(member);
+      if (!msg) return alert('Paste a valid zoom.us link first.');
+      const phone = cleanPhone(member.mobile);
+      $('markSentBtn').classList.remove('hidden');
+      $('queueBox').classList.remove('hidden');
+      $('queueLabel').textContent = `Queue ${queueIdx + 1}/${queueIds.length}: ${member.name} (${phone || 'No phone'})`;
+      $('queueMsgPreview').textContent = msg;
+      $('waSendLink').href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+    }
+
+    $('startQueueBtn').addEventListener('click', () => {
+      const selected = state.members.filter(m => m.selected);
+      if (!selected.length) return alert('Select at least one member in Members & Flags.');
+      if (!extractZoomUrl(state.template)) return alert('Paste a valid zoom.us link first.');
+      queueIds = selected.map(m => m.id);
+      queueIdx = 0;
+      renderQueueItem();
+    });
+
+    $('markSentBtn').addEventListener('click', () => {
+      const member = state.members.find(m => m.id === queueIds[queueIdx]);
+      if (member) {
+        const d = todayStr();
+        member.lastSentDate = d;
+        member.sendCount = Number(member.sendCount || 0) + 1;
+        state.logs.unshift({
+          memberName: member.name,
+          mobile: member.mobile,
+          uname: makeUname(member),
+          generatedLink: makePersonalizedUrl(member),
+          sentDate: d
+        });
+        save();
+      }
+      queueIdx += 1;
+      if (queueIdx < queueIds.length) renderQueueItem();
+      else {
+        $('queueBox').classList.add('hidden');
+        alert('Queue finished.');
+      }
+    });
+
+    $('stopQueueBtn').addEventListener('click', () => $('queueBox').classList.add('hidden'));
+
+    checkLinkBox();
+    loadFromCloud(() => {
+      $('templateInput').value = state.template;
+      checkLinkBox();
+    });
+  </script>
+</body>
+</html>
