@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#153c2b" />
+  <title>Sent Link Logs - Wellness Link Studio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <script type="module">
+    import {
+      state, $, esc, save, loadFromCloud, initShell
+    } from './app.js';
+
+    const root = initShell('logs', 'Sent Link Logs');
+
+    root.innerHTML = `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 style="margin:0;">Sent Links Log</h2>
+          <button type="button" class="btn danger" id="clearLogsBtn">Clear Logs</button>
+        </div>
+        <div id="logsList" class="logs-list"></div>
+      </div>
+    `;
+
+    function renderLogs() {
+      const box = $('logsList');
+      if (!state.logs.length) {
+        box.innerHTML = '<p class="sub">No sent links logged yet.</p>';
+        return;
+      }
+      box.innerHTML = state.logs.slice(0, 40).map(l => `
+        <div class="log-card">
+          <div>
+            <strong>${esc(l.memberName)}</strong> <span class="sub">(${esc(l.mobile)} | ${esc(l.sentDate)})</span>
+            <div class="mono">uname: ${esc(l.uname)}</div>
+            <div class="mono">${esc(l.generatedLink)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    $('clearLogsBtn').addEventListener('click', () => {
+      state.logs = [];
+      save();
+      renderLogs();
+    });
+
+    renderLogs();
+    loadFromCloud(() => renderLogs());
+  </script>
+</body>
+</html>
