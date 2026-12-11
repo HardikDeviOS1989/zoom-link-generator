@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#153c2b" />
+  <title>Profile &amp; Settings - Wellness Link Studio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <script type="module">
+    import {
+      state, $, KEYS, refreshBadges,
+      save, loadFromCloud, initShell
+    } from './app.js';
+
+    const root = initShell('profile', 'Profile & Settings');
+
+    root.innerHTML = `
+      <div class="card">
+        <h2>User Profile</h2>
+        <form id="profileForm">
+          <div class="grid-2">
+            <div>
+              <label for="pFirst">First Name *</label>
+              <input id="pFirst" type="text" required placeholder="Hardik" />
+            </div>
+            <div>
+              <label for="pLast">Last Name *</label>
+              <input id="pLast" type="text" required placeholder="Nandha" />
+            </div>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label for="pMobile">Mobile No. *</label>
+              <input id="pMobile" type="tel" required placeholder="919106677157" />
+            </div>
+            <div>
+              <label for="pCity">City *</label>
+              <input id="pCity" type="text" required placeholder="Ahmedabad" />
+            </div>
+            <div>
+              <label for="pDob">DOB *</label>
+              <input id="pDob" type="date" required />
+            </div>
+          </div>
+          <div>
+            <label for="pCode">Upline Code (Required when marking Family Member)</label>
+            <input id="pCode" type="text" placeholder="e.g. JAV" />
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn primary">Save Profile</button>
+            <button type="button" class="btn danger" id="logoutBtn">Log Out</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Link Settings</h2>
+        <label class="check-lbl" style="width:100%; justify-content:space-between;">
+          <span>Family Member Mode (ON: CODE/Name/User | OFF: NEW/Name/User)</span>
+          <input type="checkbox" id="setFamilyMode" />
+        </label>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="saveSettingsBtn">Save Settings</button>
+        </div>
+      </div>
+    `;
+
+    function fillProfileForm() {
+      if (!state.profile) return;
+      $('pFirst').value = state.profile.firstName || '';
+      $('pLast').value = state.profile.lastName || '';
+      $('pMobile').value = state.profile.mobile || '';
+      $('pCity').value = state.profile.city || '';
+      $('pDob').value = state.profile.dob || '';
+      $('pCode').value = state.profile.uplineCode || '';
+    }
+
+    function clearProfileForm() {
+      $('pFirst').value = '';
+      $('pLast').value = '';
+      $('pMobile').value = '';
+      $('pCity').value = '';
+      $('pDob').value = '';
+      $('pCode').value = '';
+    }
+
+    fillProfileForm();
+    $('setFamilyMode').checked = !!state.settings.familyMode;
+
+    $('profileForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.profile = {
+        firstName: $('pFirst').value.trim(),
+        lastName: $('pLast').value.trim(),
+        mobile: $('pMobile').value.trim(),
+        city: $('pCity').value.trim(),
+        dob: $('pDob').value,
+        uplineCode: $('pCode').value.trim()
+      };
+      save();
+      alert('Profile saved & synced to Firebase.');
+    });
+
+    $('logoutBtn').addEventListener('click', () => {
+      if (!confirm('Are you sure you want to log out of current profile?')) return;
+      state.profile = null;
+      localStorage.removeItem(KEYS.profile);
+      clearProfileForm();
+      refreshBadges();
+      alert('Logged out.');
+    });
+
+    $('saveSettingsBtn').addEventListener('click', () => {
+      state.settings.familyMode = $('setFamilyMode').checked;
+      save();
+      alert('Settings saved & synced to Firebase.');
+    });
+
+    loadFromCloud(() => {
+      fillProfileForm();
+      $('setFamilyMode').checked = !!state.settings.familyMode;
+    });
+  </script>
+</body>
+</html>
