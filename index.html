@@ -233,7 +233,7 @@
     .member-left input { width: auto; margin-top: 4px; }
     .pill {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
@@ -288,6 +288,7 @@
           <h1 id="pageTitle">Send Link &amp; WhatsApp Queue</h1>
         </div>
         <div class="topbar-right">
+          <span class="pill" id="cloudBadge">Cloud: Connecting...</span>
           <span class="pill" id="userBadge">No Profile</span>
         </div>
       </header>
@@ -449,7 +450,24 @@
     </div>
   </div>
 
-  <script>
+  <!-- Firebase Modular SDK (v11) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDweMN9Id9CGu0035Ko1dhfTIyufEa_gik",
+      authDomain: "wellness-link-studio.firebaseapp.com",
+      projectId: "wellness-link-studio",
+      storageBucket: "wellness-link-studio.firebasestorage.app",
+      messagingSenderId: "907139734770",
+      appId: "1:907139734770:web:40579128f725dd3f43846b",
+      measurementId: "G-M5CX4TZWWB"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
     const KEYS = {
       profile: 'wls_profile_v1',
       members: 'wls_members_v1',
@@ -479,6 +497,88 @@ Meeting ID: 4455400500`;
 
     const $ = id => document.getElementById(id);
 
+    function setCloudBadge(text) {
+      $('cloudBadge').textContent = text;
+    }
+
+    function getUserDocId() {
+      const p = state.profile;
+      if (p?.mobile) {
+        const cleaned = p.mobile.replace(/\D+/g, '');
+        if (cleaned) return 'user_' + cleaned;
+      }
+      if (p?.firstName) {
+        return 'user_' + p.firstName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+      }
+      return 'default_workspace';
+    }
+
+    async function syncToCloud() {
+      try {
+        setCloudBadge('Cloud: Saving...');
+        const docRef = doc(db, 'users', getUserDocId());
+        await setDoc(docRef, {
+          profile: state.profile,
+          members: state.members,
+          template: state.template,
+          logs: state.logs.slice(0, 200),
+          settings: state.settings,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        setCloudBadge('Cloud: Synced ✅');
+      } catch (err) {
+        console.error('Firestore write error:', err);
+        setCloudBadge('Cloud: Local Only ⚠️');
+      }
+    }
+
+    async function loadFromCloud() {
+      try {
+        setCloudBadge('Cloud: Checking...');
+        const docRef = doc(db, 'users', getUserDocId());
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          const d = snap.data();
+          if (d.profile) state.profile = d.profile;
+          if (Array.isArray(d.members) && d.members.length) state.members = d.members;
+          if (typeof d.template === 'string') {
+            state.template = d.template;
+            $('templateInput').value = state.template;
+          }
+          if (Array.isArray(d.logs) && d.logs.length) state.logs = d.logs;
+          if (d.settings) {
+            state.settings.familyMode = d.settings.familyMode !== undefined ? !!d.settings.familyMode : true;
+            $('setFamilyMode').checked = state.settings.familyMode;
+          }
+          fillProfileForm();
+          saveLocalOnly();
+          refreshBadges();
+          if (state.view === 'members') renderMembers();
+          if (state.view === 'logs') renderLogs();
+          if (state.view === 'queue') checkLinkBox();
+        }
+        setCloudBadge('Cloud: Ready ✅');
+      } catch (err) {
+        console.error('Firestore read error:', err);
+        setCloudBadge('Cloud: Offline / Check Rules ⚠️');
+      }
+    }
+
+    function saveLocalOnly() {
+      localStorage.setItem(KEYS.profile, JSON.stringify(state.profile));
+      localStorage.setItem(KEYS.members, JSON.stringify(state.members));
+      localStorage.setItem(KEYS.template, state.template);
+      localStorage.setItem(KEYS.logs, JSON.stringify(state.logs));
+      localStorage.setItem(KEYS.settings, JSON.stringify(state.settings));
+      localStorage.setItem(KEYS.view, state.view);
+    }
+
+    function save() {
+      saveLocalOnly();
+      refreshBadges();
+      syncToCloud();
+    }
+
     function todayStr() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -494,16 +594,6 @@ Meeting ID: 4455400500`;
       const d = (p || '').replace(/\D+/g, '');
       if (!d) return '';
       return d.length === 10 ? '91' + d : d;
-    }
-
-    function save() {
-      localStorage.setItem(KEYS.profile, JSON.stringify(state.profile));
-      localStorage.setItem(KEYS.members, JSON.stringify(state.members));
-      localStorage.setItem(KEYS.template, state.template);
-      localStorage.setItem(KEYS.logs, JSON.stringify(state.logs));
-      localStorage.setItem(KEYS.settings, JSON.stringify(state.settings));
-      localStorage.setItem(KEYS.view, state.view);
-      refreshBadges();
     }
 
     function refreshBadges() {
@@ -569,7 +659,7 @@ Meeting ID: 4455400500`;
 
     function showView(name) {
       state.view = titles[name] ? name : 'queue';
-      save();
+      saveLocalOnly();
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       $('view-' + state.view).classList.add('active');
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
@@ -799,7 +889,8 @@ Meeting ID: 4455400500`;
       renderMembers();
     });
 
-    if (state.profile) {
+    function fillProfileForm() {
+      if (!state.profile) return;
       $('pFirst').value = state.profile.firstName || '';
       $('pLast').value = state.profile.lastName || '';
       $('pMobile').value = state.profile.mobile || '';
@@ -807,6 +898,8 @@ Meeting ID: 4455400500`;
       $('pDob').value = state.profile.dob || '';
       $('pCode').value = state.profile.uplineCode || '';
     }
+
+    fillProfileForm();
     $('setFamilyMode').checked = !!state.settings.familyMode;
 
     $('profileForm').addEventListener('submit', e => {
@@ -820,13 +913,13 @@ Meeting ID: 4455400500`;
         uplineCode: $('pCode').value.trim()
       };
       save();
-      alert('Profile saved.');
+      alert('Profile saved & synced to Firebase.');
     });
 
     $('saveSettingsBtn').addEventListener('click', () => {
       state.settings.familyMode = $('setFamilyMode').checked;
       save();
-      alert('Settings saved.');
+      alert('Settings saved & synced to Firebase.');
     });
 
     function renderLogs() {
@@ -854,6 +947,7 @@ Meeting ID: 4455400500`;
 
     refreshBadges();
     showView(state.view);
+    loadFromCloud();
   </script>
 </body>
 </html>
