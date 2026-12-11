@@ -310,22 +310,6 @@
 
 //   return document.getElementById('pageContent');
 // }
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDweMN9Id9CGu0035Ko1dhfTIyufEa_gik",
-  authDomain: "wellness-link-studio.firebaseapp.com",
-  projectId: "wellness-link-studio",
-  storageBucket: "wellness-link-studio.firebasestorage.app",
-  messagingSenderId: "907139734770",
-  appId: "1:907139734770:web:40579128f725dd3f43846b",
-  measurementId: "G-M5CX4TZWWB"
-};
-
-const firebaseApp = initializeApp(firebaseConfig);
-const db = getFirestore(firebaseApp);
-
 export const KEYS = {
   profile: 'wls_profile_v1',
   members: 'wls_members_v1',
@@ -339,6 +323,8 @@ export const DEFAULT_MSG = `🌿 JAV / JAGRUTI – JAYESH GROUP 🌿
 📲 Zoom Meeting Link:
 https://zoom.us/j/4455400500?pwd=RYUApHn0bg8jcKn20GLpJqfSr31s2a.1
 Meeting ID: 4455400500`;
+
+const FIREBASE_PROJECT_ID = 'wellness-link-studio';
 
 const savedSet = JSON.parse(localStorage.getItem(KEYS.settings) || 'null');
 
@@ -434,6 +420,42 @@ function getUserDocId() {
   return 'default_workspace';
 }
 
+function toFirestoreValue(val) {
+  if (val === null || val === undefined) return { nullValue: null };
+  if (typeof val === 'boolean') return { booleanValue: val };
+  if (typeof val === 'number') return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+  if (typeof val === 'string') return { stringValue: val };
+  if (Array.isArray(val)) return { arrayValue: { values: val.map(toFirestoreValue) } };
+  if (typeof val === 'object') {
+    const fields = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (v !== undefined) fields[k] = toFirestoreValue(v);
+    }
+    return { mapValue: { fields } };
+  }
+  return { stringValue: String(val) };
+}
+
+function fromFirestoreValue(fsVal) {
+  if (!fsVal || typeof fsVal !== 'object') return null;
+  if ('nullValue' in fsVal) return null;
+  if ('booleanValue' in fsVal) return fsVal.booleanValue;
+  if ('integerValue' in fsVal) return Number(fsVal.integerValue);
+  if ('doubleValue' in fsVal) return Number(fsVal.doubleValue);
+  if ('stringValue' in fsVal) return fsVal.stringValue;
+  if ('arrayValue' in fsVal) {
+    return (fsVal.arrayValue?.values || []).map(fromFirestoreValue);
+  }
+  if ('mapValue' in fsVal) {
+    const out = {};
+    for (const [k, v] of Object.entries(fsVal.mapValue?.fields || {})) {
+      out[k] = fromFirestoreValue(v);
+    }
+    return out;
+  }
+  return null;
+}
+
 export function setCloudBadge(text) {
   const el = $('cloudBadge');
   if (el) el.textContent = text;
@@ -462,19 +484,27 @@ export function saveLocalOnly() {
 export async function syncToCloud() {
   try {
     setCloudBadge('Cloud: Saving...');
-    const docRef = doc(db, 'users', getUserDocId());
-    await setDoc(docRef, {
-      profile: state.profile,
-      members: state.members,
-      template: state.template,
-      logs: state.logs.slice(0, 200),
-      settings: state.settings,
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(getUserDocId())}`;
+    const payload = {
+      fields: {
+        profile: toFirestoreValue(state.profile),
+        members: toFirestoreValue(state.members),
+        template: toFirestoreValue(state.template),
+        logs: toFirestoreValue(state.logs.slice(0, 200)),
+        settings: toFirestoreValue(state.settings),
+        updatedAt: toFirestoreValue(new Date().toISOString())
+      }
+    };
+    const res = await fetch(docUrl, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     setCloudBadge('Cloud: Synced ✅');
   } catch (err) {
-    console.error('Firestore write error:', err);
-    setCloudBadge('Cloud: Local Only ⚠️');
+    console.warn('Firestore sync warning:', err);
+    setCloudBadge('Cloud: Local Saved');
   }
 }
 
@@ -487,16 +517,28 @@ export function save() {
 export async function loadFromCloud(onDataUpdated) {
   try {
     setCloudBadge('Cloud: Checking...');
-    const docRef = doc(db, 'users', getUserDocId());
-    const snap = await getDoc(docRef);
-    if (snap.exists()) {
-      const d = snap.data();
-      if (d.profile) state.profile = d.profile;
-      if (Array.isArray(d.members) && d.members.length) state.members = d.members;
-      if (typeof d.template === 'string') state.template = d.template;
-      if (Array.isArray(d.logs) && d.logs.length) state.logs = d.logs;
-      if (d.settings) {
-        state.settings.familyMode = d.settings.familyMode !== undefined ? !!d.settings.familyMode : true;
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(getUserDocId())}`;
+    const res = await fetch(docUrl);
+    if (res.status === 404) {
+      setCloudBadge('Cloud: Ready ✅');
+      return;
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const fields = data?.fields;
+    if (fields) {
+      const p = fromFirestoreValue(fields.profile);
+      const m = fromFirestoreValue(fields.members);
+      const t = fromFirestoreValue(fields.template);
+      const l = fromFirestoreValue(fields.logs);
+      const s = fromFirestoreValue(fields.settings);
+
+      if (p) state.profile = p;
+      if (Array.isArray(m) && m.length) state.members = m;
+      if (typeof t === 'string') state.template = t;
+      if (Array.isArray(l) && l.length) state.logs = l;
+      if (s && typeof s === 'object') {
+        state.settings.familyMode = s.familyMode !== undefined ? !!s.familyMode : true;
       }
       saveLocalOnly();
       refreshBadges();
@@ -504,8 +546,8 @@ export async function loadFromCloud(onDataUpdated) {
     }
     setCloudBadge('Cloud: Ready ✅');
   } catch (err) {
-    console.error('Firestore read error:', err);
-    setCloudBadge('Cloud: Offline / Check Rules ⚠️');
+    console.warn('Firestore load warning:', err);
+    setCloudBadge('Cloud: Local Ready');
   }
 }
 
@@ -536,7 +578,7 @@ export function initShell(activeKey, pageTitleText) {
             <h1 id="pageTitle">${esc(pageTitleText)}</h1>
           </div>
           <div class="topbar-right">
-            <span class="pill" id="cloudBadge">Cloud: Connecting...</span>
+            <span class="pill" id="cloudBadge">Cloud: Ready</span>
             <span class="pill" id="userBadge">No Profile</span>
           </div>
         </header>
