@@ -249,3 +249,197 @@
   </script>
 </body>
 </html> -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#153c2b" />
+  <title>Members &amp; Flags - Wellness Link Studio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <script type="module">
+    import {
+      state, $, todayStr, esc, makeUname,
+      save, loadFromCloud, initShell
+    } from './app.js';
+
+    const root = initShell('members', 'Members & Flags');
+
+    root.innerHTML = `
+      <div class="card">
+        <h2>Add / Edit Member</h2>
+        <form id="memberForm">
+          <input type="hidden" id="editId" />
+          <div class="grid-3">
+            <div>
+              <label for="mName">Person Name *</label>
+              <input id="mName" type="text" required placeholder="Rameshbhai" />
+            </div>
+            <div>
+              <label for="mMobile">WhatsApp Mobile No. *</label>
+              <input id="mMobile" type="tel" required placeholder="919876543210" />
+            </div>
+            <div>
+              <label for="mVp">Volume Point (VP) / Note</label>
+              <input id="mVp" type="text" placeholder="e.g. 100 VP" />
+            </div>
+          </div>
+          <div class="checks">
+            <label class="check-lbl"><input type="checkbox" id="mFamily" /> Family Member</label>
+            <label class="check-lbl"><input type="checkbox" id="mNasto" /> Nasto Start</label>
+            <label class="check-lbl"><input type="checkbox" id="mCloseFlag" /> Closing Date</label>
+          </div>
+          <div id="closeDateWrap" class="hidden" style="max-width:260px;">
+            <label for="mCloseDate">Closing Date</label>
+            <input id="mCloseDate" type="date" />
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn primary" id="saveMemberBtn">Save Member</button>
+            <button type="button" class="btn secondary hidden" id="cancelEditBtn">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 style="margin:0;">Members List</h2>
+          <button type="button" class="btn secondary" id="toggleSelectBtn">Select / Deselect All</button>
+        </div>
+        <div id="memberList" class="member-list"></div>
+      </div>
+    `;
+
+    $('mCloseFlag').addEventListener('change', () => {
+      $('closeDateWrap').classList.toggle('hidden', !$('mCloseFlag').checked);
+    });
+
+    $('mFamily').addEventListener('change', () => {
+      if ($('mFamily').checked && !state.profile?.uplineCode?.trim()) {
+        alert('Add Upline Code in Profile & Settings first.');
+        $('mFamily').checked = false;
+      }
+    });
+
+    function renderMembers() {
+      const box = $('memberList');
+      if (!state.members.length) {
+        box.innerHTML = '<p class="sub">No members added yet.</p>';
+        return;
+      }
+      box.innerHTML = state.members.map(m => {
+        const sends = Number(m.sendCount || 0);
+        const canClose = !m.familyMember && sends >= 3;
+        return `
+          <div class="member-card">
+            <div class="member-left">
+              <input type="checkbox" class="sel-cb" data-id="${esc(m.id)}" ${m.selected ? 'checked' : ''} />
+              <div>
+                <strong>${esc(m.name)}</strong> <span class="sub">(${esc(m.mobile)})</span>
+                <div>
+                  ${m.familyMember ? '<span class="pill">Family Member</span>' : '<span class="pill">NEW / Guest</span>'}
+                  ${m.nastoStart ? '<span class="pill">Nasto Start</span>' : ''}
+                  ${m.vp ? `<span class="pill">${esc(m.vp)}</span>` : ''}
+                  ${m.closingDate ? `<span class="pill">Closing: ${esc(m.closingDate)}</span>` : ''}
+                  <span class="pill">Sent: ${sends}</span>
+                </div>
+                <div class="mono" style="margin-top:6px;">uname: ${esc(makeUname(m))}</div>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:0;">
+              ${canClose ? `<button type="button" class="btn warn" onclick="setCloseDate('${esc(m.id)}')">Add Closing Date</button>` : ''}
+              <button type="button" class="btn secondary" onclick="editM('${esc(m.id)}')">Edit</button>
+              <button type="button" class="btn danger" onclick="delM('${esc(m.id)}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.sel-cb').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const item = state.members.find(x => x.id === cb.dataset.id);
+          if (item) { item.selected = cb.checked; save(); }
+        });
+      });
+    }
+
+    window.setCloseDate = function(id) {
+      const m = state.members.find(x => x.id === id);
+      if (!m || m.familyMember || Number(m.sendCount || 0) < 3) return;
+      const val = prompt('Enter Closing Date (YYYY-MM-DD):', m.closingDate || todayStr());
+      if (val && val.trim()) { m.closingDate = val.trim(); save(); renderMembers(); }
+    };
+
+    window.editM = function(id) {
+      const m = state.members.find(x => x.id === id);
+      if (!m) return;
+      $('editId').value = m.id;
+      $('mName').value = m.name;
+      $('mMobile').value = m.mobile;
+      $('mVp').value = m.vp || '';
+      $('mFamily').checked = !!m.familyMember;
+      $('mNasto').checked = !!m.nastoStart;
+      $('mCloseFlag').checked = !!m.closingDate;
+      $('mCloseDate').value = m.closingDate || '';
+      $('closeDateWrap').classList.toggle('hidden', !m.closingDate);
+      $('cancelEditBtn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.delM = function(id) {
+      state.members = state.members.filter(x => x.id !== id);
+      save();
+      renderMembers();
+    };
+
+    function resetMForm() {
+      $('memberForm').reset();
+      $('editId').value = '';
+      $('closeDateWrap').classList.add('hidden');
+      $('cancelEditBtn').classList.add('hidden');
+    }
+
+    $('cancelEditBtn').addEventListener('click', resetMForm);
+
+    $('memberForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const isFam = $('mFamily').checked;
+      if (isFam && !state.profile?.uplineCode?.trim()) {
+        return alert('Add Upline Code in Profile & Settings first.');
+      }
+      const id = $('editId').value || String(Date.now());
+      const prev = state.members.find(x => x.id === id);
+      const item = {
+        id,
+        name: $('mName').value.trim(),
+        mobile: $('mMobile').value.trim(),
+        vp: $('mVp').value.trim(),
+        familyMember: isFam,
+        nastoStart: $('mNasto').checked,
+        closingDate: $('mCloseFlag').checked ? ($('mCloseDate').value || todayStr()) : (prev?.closingDate || ''),
+        sendCount: prev?.sendCount || 0,
+        lastSentDate: prev?.lastSentDate || '',
+        selected: prev ? prev.selected : true
+      };
+      const idx = state.members.findIndex(x => x.id === id);
+      if (idx >= 0) state.members[idx] = item;
+      else state.members.unshift(item);
+      save();
+      resetMForm();
+      renderMembers();
+    });
+
+    $('toggleSelectBtn').addEventListener('click', () => {
+      const all = state.members.length > 0 && state.members.every(m => m.selected);
+      state.members.forEach(m => { m.selected = !all; });
+      save();
+      renderMembers();
+    });
+
+    renderMembers();
+    loadFromCloud(() => renderMembers());
+  </script>
+</body>
+</html>
