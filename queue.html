@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,7 +11,7 @@
 <body>
   <script type="module">
     import {
-      state, $, todayStr, cleanPhone, extractZoomUrl,
+      state, $, esc, todayStr, cleanPhone, extractZoomUrl,
       makeUname, makePersonalizedUrl, makePersonalizedMsg,
       save, loadFromCloud, initShell
     } from './app.js';
@@ -30,8 +29,9 @@
         <input id="quickNameInput" type="text" placeholder="e.g. Rameshbhai" />
 
         <div class="btn-row">
-          <button type="button" class="btn whatsapp" id="startQueueBtn">Start WhatsApp Queue (Selected)</button>
-          <button type="button" class="btn primary" id="quickGenerateBtn">Generate Single Preview</button>
+          <button type="button" class="btn whatsapp" id="startLoopBtn">🔁 Start One-by-One Loop</button>
+          <button type="button" class="btn primary" id="startBatchBtn">🚀 Send All (Batch)</button>
+          <button type="button" class="btn secondary" id="quickGenerateBtn">Single Preview</button>
           <a href="members.html" class="btn secondary">Open Members</a>
         </div>
 
@@ -39,18 +39,56 @@
           <div id="queueLabel" style="font-weight:700; margin-bottom:6px;"></div>
           <div class="mono" id="queueMsgPreview"></div>
           <div class="btn-row">
-            <a id="waSendLink" href="#" target="_blank" rel="noopener" class="btn whatsapp">Open WhatsApp</a>
+            <a id="waSendLink" href="#" target="_blank" rel="noopener" class="btn whatsapp">Open WhatsApp &amp; Next</a>
             <button type="button" class="btn primary" id="markSentBtn">Mark Sent &amp; Next</button>
+            <button type="button" class="btn secondary" id="skipBtn">Skip</button>
             <button type="button" class="btn danger" id="stopQueueBtn">Close</button>
           </div>
+        </div>
+
+        <div id="batchBox" class="queue-box hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+            <strong id="batchTitle">Batch Queue</strong>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn whatsapp" id="autoLaunchAllBtn">▶ Auto-Open All (1.5s gap)</button>
+              <button type="button" class="btn primary" id="markAllSentBtn">✔ Mark All Sent</button>
+              <button type="button" class="btn danger" id="closeBatchBtn">Close</button>
+            </div>
+          </div>
+          <div id="batchStatus" class="sub" style="margin-bottom:8px;"></div>
+          <div id="batchList" class="member-list"></div>
         </div>
       </div>
     `;
 
     let queueIds = [];
     let queueIdx = 0;
+    let isSinglePreview = false;
+    let batchTimer = null;
 
     $('templateInput').value = state.template;
+
+    function getMemberDisplayName(m) {
+      const fn = (m.firstName || '').trim();
+      const ln = (m.lastName || '').trim();
+      const combined = [fn, ln].filter(Boolean).join(' ');
+      return combined || (m.name || '').trim();
+    }
+
+    function recordSend(member) {
+      if (!member) return;
+      const d = todayStr();
+      const fullName = getMemberDisplayName(member);
+      member.lastSentDate = d;
+      member.sendCount = Number(member.sendCount || 0) + 1;
+      state.logs.unshift({
+        memberName: fullName,
+        mobile: member.mobile,
+        uname: makeUname(member),
+        generatedLink: makePersonalizedUrl(member),
+        sentDate: d
+      });
+    }
 
     function checkLinkBox() {
       const found = extractZoomUrl(state.template);
@@ -71,13 +109,17 @@
 
     $('quickGenerateBtn').addEventListener('click', () => {
       const tempName = $('quickNameInput').value.trim() || 'Guest';
-      const msg = makePersonalizedMsg({ name: tempName, familyMember: false });
+      const msg = makePersonalizedMsg({ firstName: tempName, name: tempName, familyMember: false });
       if (!msg) return alert('Paste a valid zoom.us link first.');
+      isSinglePreview = true;
+      $('batchBox').classList.add('hidden');
       $('queueBox').classList.remove('hidden');
       $('queueLabel').textContent = 'Single Preview: ' + tempName;
       $('queueMsgPreview').textContent = msg;
+      $('waSendLink').textContent = 'Open WhatsApp';
       $('waSendLink').href = 'https://wa.me/?text=' + encodeURIComponent(msg);
       $('markSentBtn').classList.add('hidden');
+      $('skipBtn').classList.add('hidden');
     });
 
     function renderQueueItem() {
@@ -86,14 +128,36 @@
       const msg = makePersonalizedMsg(member);
       if (!msg) return alert('Paste a valid zoom.us link first.');
       const phone = cleanPhone(member.mobile);
+      const fullName = getMemberDisplayName(member);
+
+      isSinglePreview = false;
+      $('batchBox').classList.add('hidden');
       $('markSentBtn').classList.remove('hidden');
+      $('skipBtn').classList.remove('hidden');
       $('queueBox').classList.remove('hidden');
-      $('queueLabel').textContent = `Queue ${queueIdx + 1}/${queueIds.length}: ${member.name} (${phone || 'No phone'})`;
+      $('queueLabel').textContent = `Loop ${queueIdx + 1} of ${queueIds.length}: ${fullName} (${phone || 'No phone'})`;
       $('queueMsgPreview').textContent = msg;
+      $('waSendLink').textContent = 'Open WhatsApp & Next';
       $('waSendLink').href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
     }
 
-    $('startQueueBtn').addEventListener('click', () => {
+    function advanceLoop(shouldLog) {
+      if (isSinglePreview) return;
+      if (shouldLog) {
+        const member = state.members.find(m => m.id === queueIds[queueIdx]);
+        recordSend(member);
+        save();
+      }
+      queueIdx += 1;
+      if (queueIdx < queueIds.length) {
+        renderQueueItem();
+      } else {
+        $('queueBox').classList.add('hidden');
+        alert('All selected members completed!');
+      }
+    }
+
+    $('startLoopBtn').addEventListener('click', () => {
       const selected = state.members.filter(m => m.selected);
       if (!selected.length) return alert('Select at least one member in Members & Flags.');
       if (!extractZoomUrl(state.template)) return alert('Paste a valid zoom.us link first.');
@@ -102,30 +166,106 @@
       renderQueueItem();
     });
 
-    $('markSentBtn').addEventListener('click', () => {
-      const member = state.members.find(m => m.id === queueIds[queueIdx]);
-      if (member) {
-        const d = todayStr();
-        member.lastSentDate = d;
-        member.sendCount = Number(member.sendCount || 0) + 1;
-        state.logs.unshift({
-          memberName: member.name,
-          mobile: member.mobile,
-          uname: makeUname(member),
-          generatedLink: makePersonalizedUrl(member),
-          sentDate: d
-        });
-        save();
-      }
-      queueIdx += 1;
-      if (queueIdx < queueIds.length) renderQueueItem();
-      else {
-        $('queueBox').classList.add('hidden');
-        alert('Queue finished.');
+    $('waSendLink').addEventListener('click', () => {
+      if (!isSinglePreview) {
+        setTimeout(() => advanceLoop(true), 300);
       }
     });
 
+    $('markSentBtn').addEventListener('click', () => advanceLoop(true));
+    $('skipBtn').addEventListener('click', () => advanceLoop(false));
     $('stopQueueBtn').addEventListener('click', () => $('queueBox').classList.add('hidden'));
+
+    // --- Batch / Send All Mode ---
+    function stopBatchTimer() {
+      if (batchTimer) {
+        clearInterval(batchTimer);
+        batchTimer = null;
+      }
+    }
+
+    function renderBatchList(selected) {
+      $('batchTitle').textContent = `Batch Queue (${selected.length} Members)`;
+      $('batchStatus').textContent = 'Click "Auto-Open All" or tap individual Send buttons below.';
+      $('batchList').innerHTML = selected.map((m, i) => {
+        const phone = cleanPhone(m.mobile);
+        const fullName = getMemberDisplayName(m);
+        const msg = makePersonalizedMsg(m);
+        const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+        return `
+          <div class="member-card" id="batch-row-${esc(m.id)}">
+            <div class="member-left">
+              <div>
+                <strong>${i + 1}. ${esc(fullName)}</strong> <span class="sub">(${esc(phone)})</span>
+                <div class="mono" style="margin-top:4px;">uname: ${esc(makeUname(m))}</div>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:0;">
+              <a href="${esc(waUrl)}" target="_blank" rel="noopener" class="btn whatsapp batch-wa-btn" data-id="${esc(m.id)}">Send</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.batch-wa-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.id;
+          const member = state.members.find(x => x.id === id);
+          if (member && !btn.dataset.sent) {
+            btn.dataset.sent = '1';
+            btn.textContent = 'Sent ✔';
+            recordSend(member);
+            save();
+          }
+        });
+      });
+    }
+
+    $('startBatchBtn').addEventListener('click', () => {
+      stopBatchTimer();
+      const selected = state.members.filter(m => m.selected);
+      if (!selected.length) return alert('Select at least one member in Members & Flags.');
+      if (!extractZoomUrl(state.template)) return alert('Paste a valid zoom.us link first.');
+      $('queueBox').classList.add('hidden');
+      $('batchBox').classList.remove('hidden');
+      renderBatchList(selected);
+    });
+
+    $('autoLaunchAllBtn').addEventListener('click', () => {
+      stopBatchTimer();
+      const buttons = Array.from(document.querySelectorAll('.batch-wa-btn'));
+      if (!buttons.length) return;
+      let idx = 0;
+
+      function openNext() {
+        if (idx >= buttons.length) {
+          stopBatchTimer();
+          $('batchStatus').textContent = `Completed opening all ${buttons.length} links.`;
+          return;
+        }
+        const btn = buttons[idx];
+        $('batchStatus').textContent = `Opening ${idx + 1} of ${buttons.length}... (Allow pop-ups in browser if prompted)`;
+        window.open(btn.href, '_blank', 'noopener');
+        btn.click();
+        idx++;
+      }
+
+      openNext();
+      batchTimer = setInterval(openNext, 1500);
+    });
+
+    $('markAllSentBtn').addEventListener('click', () => {
+      const selected = state.members.filter(m => m.selected);
+      if (!selected.length) return;
+      selected.forEach(m => recordSend(m));
+      save();
+      $('batchStatus').textContent = `All ${selected.length} members marked as Sent & logged!`;
+    });
+
+    $('closeBatchBtn').addEventListener('click', () => {
+      stopBatchTimer();
+      $('batchBox').classList.add('hidden');
+    });
 
     checkLinkBox();
     loadFromCloud(() => {
