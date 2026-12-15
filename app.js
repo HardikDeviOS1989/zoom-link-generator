@@ -63,7 +63,13 @@ export function extractZoomUrl(text) {
 export function makeUname(member) {
   const userFirst = (state.profile?.firstName || '').trim();
   const code = (state.profile?.uplineCode || '').trim();
-  const person = (member.name || '').trim();
+  const fullOrName = (member.firstName || member.name || '').trim();
+  const person = fullOrName.split(/\s+/)[0] || '';
+
+  if (member.isCoach) {
+    const hId = (member.herbalifeId || '').trim();
+    return [code || 'COACH', person, hId, userFirst].filter(Boolean).join('/');
+  }
 
   if (member.familyMember && state.settings.familyMode) {
     return [code, person, userFirst].filter(Boolean).join('/');
