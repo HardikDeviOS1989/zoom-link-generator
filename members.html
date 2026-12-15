@@ -102,7 +102,7 @@
       return digits;
     }
 
-    function fillFormFromRawText(raw) {
+   function fillFormFromRawText(raw) {
   const text = String(raw || '').trim();
   if (!text) return;
 
@@ -127,11 +127,19 @@
     if (telAnyMatch) {
       cleanText = cleanText.replace(telAnyMatch[0], ' ');
     }
-    cleanText = cleanText.replace(/[^a-zA-Z\u0A80-\u0AFF\u0900-\u097F\s]/g, ' ').trim();
+    cleanText = cleanText.replace(/[^a-zA-Z\s]/g, ' ').trim();
     const parts = cleanText.split(/\s+/).filter(Boolean);
     firstName = parts[0] || '';
     lastName = parts.slice(1).join(' ');
   }
+
+  const rawPhone = telLineMatch ? telLineMatch[1] : (telAnyMatch ? telAnyMatch[0] : '');
+  const phone = normalizePhone(rawPhone);
+
+  if (firstName) $('mFirstName').value = firstName;
+  if (lastName) $('mLastName').value = lastName;
+  if (phone) $('mMobile').value = phone;
+}
 
   const rawPhone = telLineMatch ? telLineMatch[1] : (telAnyMatch ? telAnyMatch[0] : '');
   const phone = normalizePhone(rawPhone);
