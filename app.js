@@ -295,7 +295,19 @@ export async function loginUser(mobileInput, passwordInput) {
       return { ok: false, error: 'Profile data not found for this account.' };
     }
 
-    if (p.password && String(p.password) !== String(passwordInput)) {
+    // Legacy user check: account exists in Firebase, but no password set yet
+    let isFirstTimePinSetup = false;
+    if (!p.password) {
+      const chosenPin = String(passwordInput || '').trim();
+      if (chosenPin.length < 4) {
+        return {
+          ok: false,
+          error: 'Tamaro juno account mali gayo che! Upaarna Password box ma navo Password/PIN (min 4 digits) lakhi fari Login dabavo.'
+        };
+      }
+      p.password = chosenPin;
+      isFirstTimePinSetup = true;
+    } else if (String(p.password) !== String(passwordInput)) {
       return { ok: false, error: 'Incorrect Password / PIN.' };
     }
 
@@ -314,6 +326,11 @@ export async function loginUser(mobileInput, passwordInput) {
 
     localStorage.setItem(KEYS.activeUid, uid);
     saveLocalOnly();
+
+    if (isFirstTimePinSetup) {
+      await syncToCloud();
+    }
+
     return { ok: true };
   } catch (err) {
     return { ok: false, error: 'Network error: ' + (err?.message || err) };
