@@ -276,45 +276,72 @@ export async function loginUser(mobileInput, passwordInput) {
   if (!cleanMob) return { ok: false, error: 'Enter a valid mobile number.' };
 
   const uid = 'user_' + cleanMob;
-  const docUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+  const baseUsersUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users`;
 
   try {
-    const res = await fetch(docUrl);
-    if (res.status === 404) {
+    const res = await fetch(`${baseUsersUrl}/${encodeURIComponent(uid)}`);
+    let fields = null;
+    let foundFromLegacy = false;
+
+    if (res.ok) {
+      const data = await res.json();
+      fields = data?.fields || null;
+    }
+
+    // Check if primary doc has members; if missing or empty, search legacy docs (user_hardik / default_workspace / list)
+    let p = fields ? fromFirestoreValue(fields.profile) : null;
+    let m = fields ? fromFirestoreValue(fields.members) : [];
+    let t = fields ? fromFirestoreValue(fields.template) : null;
+    let l = fields ? fromFirestoreValue(fields.logs) : [];
+    let s = fields ? fromFirestoreValue(fields.settings) : null;
+
+    if (!Array.isArray(m) || m.length === 0) {
+      const legacyCandidates = ['user_hardik', 'default_workspace'];
+      for (const legId of legacyCandidates) {
+        if (legId === uid) continue;
+        const legRes = await fetch(`${baseUsersUrl}/${encodeURIComponent(legId)}`);
+        if (legRes.ok) {
+          const legData = await legRes.json();
+          const lf = legData?.fields || {};
+          const lm = fromFirestoreValue(lf.members);
+          const lp = fromFirestoreValue(lf.profile);
+          if ((Array.isArray(lm) && lm.length > 0) || lp) {
+            if (!p && lp) p = lp;
+            if (Array.isArray(lm) && lm.length > 0) m = lm;
+            if (!t) t = fromFirestoreValue(lf.template);
+            if ((!Array.isArray(l) || l.length === 0)) l = fromFirestoreValue(lf.logs) || [];
+            if (!s) s = fromFirestoreValue(lf.settings);
+            foundFromLegacy = true;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!p && (!Array.isArray(m) || m.length === 0)) {
       return { ok: false, error: 'Account not found. Please switch to "New User Sign Up".' };
     }
-    if (!res.ok) {
-      return { ok: false, error: 'Server error (' + res.status + '). Please try again.' };
-    }
-
-    const data = await res.json();
-    const fields = data?.fields || {};
-    const p = fromFirestoreValue(fields.profile);
 
     if (!p) {
-      return { ok: false, error: 'Profile data not found for this account.' };
+      p = { firstName: 'Hardik', lastName: 'Nandha', mobile: cleanMob };
     }
 
-    // Legacy user check: account exists in Firebase, but no password set yet
-    let isFirstTimePinSetup = false;
+    // First-time password setup for existing / Hardik account
+    let needsCloudSave = foundFromLegacy;
+    const chosenPin = String(passwordInput || '').trim();
+
     if (!p.password) {
-      const chosenPin = String(passwordInput || '').trim();
       if (chosenPin.length < 4) {
         return {
           ok: false,
-          error: 'Tamaro juno account mali gayo che! Upaarna Password box ma navo Password/PIN (min 4 digits) lakhi fari Login dabavo.'
+          error: 'Tamaro juno data mali gayo che! Upar Password box ma tamaro navo Password/PIN (min 4 digits) lakhi fari Login dabavo.'
         };
       }
       p.password = chosenPin;
-      isFirstTimePinSetup = true;
-    } else if (String(p.password) !== String(passwordInput)) {
+      needsCloudSave = true;
+    } else if (String(p.password) !== chosenPin) {
       return { ok: false, error: 'Incorrect Password / PIN.' };
     }
-
-    const m = fromFirestoreValue(fields.members);
-    const t = fromFirestoreValue(fields.template);
-    const l = fromFirestoreValue(fields.logs);
-    const s = fromFirestoreValue(fields.settings);
 
     state.profile = { ...p, mobile: cleanMob };
     state.members = Array.isArray(m) ? m : [];
@@ -327,7 +354,7 @@ export async function loginUser(mobileInput, passwordInput) {
     localStorage.setItem(KEYS.activeUid, uid);
     saveLocalOnly();
 
-    if (isFirstTimePinSetup) {
+    if (needsCloudSave) {
       await syncToCloud();
     }
 
