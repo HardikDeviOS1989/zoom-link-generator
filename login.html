@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#153c2b" />
+  <title>Login / Sign Up - Wellness Link Studio</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:," />
+</head>
+<body>
+  <div style="max-width:720px; margin:24px auto; padding:0 14px;">
+    <div class="card" style="text-align:center; background:#153c2b; color:#fff;">
+      <h1 style="margin:0 0 6px;">Wellness Link Studio</h1>
+      <p style="margin:0; opacity:0.9;">Coach &amp; Member Zoom Link Management</p>
+    </div>
+
+    <div class="card">
+      <div class="btn-row" style="margin-top:0; margin-bottom:16px;">
+        <button type="button" class="btn primary" id="tabLoginBtn">🔑 Login</button>
+        <button type="button" class="btn secondary" id="tabSignupBtn">📝 New User Sign Up</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm">
+        <h2>Welcome Back — Login</h2>
+        <div class="grid-2">
+          <div>
+            <label for="loginMobile">Registered Mobile No. *</label>
+            <input id="loginMobile" type="tel" required placeholder="e.g. 9106677157" />
+          </div>
+          <div>
+            <label for="loginPassword">Password / 4-6 Digit PIN *</label>
+            <input id="loginPassword" type="password" required placeholder="Enter your password or PIN" />
+          </div>
+        </div>
+        <div id="loginStatus" class="sub" style="margin-top:8px;"></div>
+        <div class="btn-row">
+          <button type="submit" class="btn primary" id="loginSubmitBtn">Login &amp; Load My Data</button>
+        </div>
+      </form>
+
+      <!-- SIGN UP FORM -->
+      <form id="signupForm" class="hidden">
+        <h2>Create New Account (Sign Up)</h2>
+        <div class="grid-3">
+          <div>
+            <label for="sFirstName">First Name *</label>
+            <input id="sFirstName" type="text" required placeholder="Hardik" />
+          </div>
+          <div>
+            <label for="sLastName">Last Name *</label>
+            <input id="sLastName" type="text" required placeholder="Nandha" />
+          </div>
+          <div>
+            <label for="sMobile">WhatsApp Mobile No. *</label>
+            <input id="sMobile" type="tel" required placeholder="9106677157" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label for="sPassword">Create Password / PIN *</label>
+            <input id="sPassword" type="password" required placeholder="Min 4 characters" minlength="4" />
+          </div>
+          <div>
+            <label for="sEmail">Email ID</label>
+            <input id="sEmail" type="email" placeholder="name@example.com" />
+          </div>
+          <div>
+            <label for="sDob">Date of Birth (DOB)</label>
+            <input id="sDob" type="date" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="sHerbalifeId">Herbalife ID *</label>
+            <input id="sHerbalifeId" type="text" required placeholder="e.g. W12345678" />
+          </div>
+          <div>
+            <label for="sUplineCode">Upline / Group Code *</label>
+            <input id="sUplineCode" type="text" required placeholder="e.g. HD89" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label for="sCity">City *</label>
+            <input id="sCity" type="text" required placeholder="Ahmedabad" />
+          </div>
+          <div>
+            <label for="sState">State *</label>
+            <input id="sState" type="text" required placeholder="Gujarat" />
+          </div>
+          <div>
+            <label for="sPinCode">Pin Code *</label>
+            <input id="sPinCode" type="text" required placeholder="380054" maxlength="6" />
+          </div>
+        </div>
+
+        <div>
+          <label for="sAddress">Full Address / Area</label>
+          <input id="sAddress" type="text" placeholder="e.g. Thaltej, Ahmedabad" />
+        </div>
+
+        <div id="signupStatus" class="sub" style="margin-top:8px;"></div>
+        <div class="btn-row">
+          <button type="submit" class="btn primary" id="signupSubmitBtn">Create Account &amp; Start</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { $, loginUser, registerNewUser, isLoggedIn } from './app.js';
+
+    if (isLoggedIn()) {
+      window.location.href = 'queue.html';
+    }
+
+    $('tabLoginBtn').addEventListener('click', () => {
+      $('loginForm').classList.remove('hidden');
+      $('signupForm').classList.add('hidden');
+      $('tabLoginBtn').className = 'btn primary';
+      $('tabSignupBtn').className = 'btn secondary';
+    });
+
+    $('tabSignupBtn').addEventListener('click', () => {
+      $('signupForm').classList.remove('hidden');
+      $('loginForm').classList.add('hidden');
+      $('tabSignupBtn').className = 'btn primary';
+      $('tabLoginBtn').className = 'btn secondary';
+    });
+
+    $('loginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const mobile = $('loginMobile').value.trim();
+      const password = $('loginPassword').value.trim();
+      $('loginStatus').textContent = 'Checking account & loading your data...';
+      $('loginSubmitBtn').disabled = true;
+
+      const res = await loginUser(mobile, password);
+      $('loginSubmitBtn').disabled = false;
+
+      if (!res.ok) {
+        $('loginStatus').style.color = '#b00020';
+        $('loginStatus').textContent = res.error;
+        return;
+      }
+      $('loginStatus').style.color = '#153c2b';
+      $('loginStatus').textContent = 'Login successful! Opening studio...';
+      window.location.href = 'queue.html';
+    });
+
+    $('signupForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const profileData = {
+        firstName: $('sFirstName').value.trim(),
+        lastName: $('sLastName').value.trim(),
+        mobile: $('sMobile').value.trim(),
+        password: $('sPassword').value.trim(),
+        email: $('sEmail').value.trim(),
+        dob: $('sDob').value,
+        herbalifeId: $('sHerbalifeId').value.trim(),
+        uplineCode: $('sUplineCode').value.trim(),
+        city: $('sCity').value.trim(),
+        state: $('sState').value.trim(),
+        pinCode: $('sPinCode').value.trim(),
+        address: $('sAddress').value.trim()
+      };
+
+      $('signupStatus').textContent = 'Creating your account in cloud...';
+      $('signupSubmitBtn').disabled = true;
+
+      const res = await registerNewUser(profileData);
+      $('signupSubmitBtn').disabled = false;
+
+      if (!res.ok) {
+        $('signupStatus').style.color = '#b00020';
+        $('signupStatus').textContent = res.error;
+        return;
+      }
+      $('signupStatus').style.color = '#153c2b';
+      $('signupStatus').textContent = 'Account created! Redirecting...';
+      window.location.href = 'queue.html';
+    });
+  </script>
+</body>
+</html>
