@@ -288,32 +288,48 @@ export async function loginUser(mobileInput, passwordInput) {
       fields = data?.fields || null;
     }
 
-    // Check if primary doc has members; if missing or empty, search legacy docs (user_hardik / default_workspace / list)
     let p = fields ? fromFirestoreValue(fields.profile) : null;
     let m = fields ? fromFirestoreValue(fields.members) : [];
     let t = fields ? fromFirestoreValue(fields.template) : null;
     let l = fields ? fromFirestoreValue(fields.logs) : [];
     let s = fields ? fromFirestoreValue(fields.settings) : null;
 
+    // If members list is empty, scan the entire 'users' collection for any existing member list
     if (!Array.isArray(m) || m.length === 0) {
-      const legacyCandidates = ['user_hardik', 'default_workspace'];
-      for (const legId of legacyCandidates) {
-        if (legId === uid) continue;
-        const legRes = await fetch(`${baseUsersUrl}/${encodeURIComponent(legId)}`);
-        if (legRes.ok) {
-          const legData = await legRes.json();
-          const lf = legData?.fields || {};
+      const listRes = await fetch(`${baseUsersUrl}?pageSize=50`);
+      if (listRes.ok) {
+        const listData = await listRes.json();
+        const docs = listData?.documents || [];
+        let bestDoc = null;
+
+        for (const d of docs) {
+          const lf = d?.fields || {};
           const lm = fromFirestoreValue(lf.members);
           const lp = fromFirestoreValue(lf.profile);
-          if ((Array.isArray(lm) && lm.length > 0) || lp) {
-            if (!p && lp) p = lp;
-            if (Array.isArray(lm) && lm.length > 0) m = lm;
-            if (!t) t = fromFirestoreValue(lf.template);
-            if ((!Array.isArray(l) || l.length === 0)) l = fromFirestoreValue(lf.logs) || [];
-            if (!s) s = fromFirestoreValue(lf.settings);
-            foundFromLegacy = true;
-            break;
+          if (Array.isArray(lm) && lm.length > 0) {
+            const isHardikDoc =
+              (lp?.firstName || '').toLowerCase().includes('hardik') ||
+              (lp?.mobile || '').includes(cleanMob.slice(-10)) ||
+              d.name.endsWith('/default_workspace') ||
+              d.name.endsWith('/user_hardik');
+
+            if (isHardikDoc) {
+              bestDoc = lf;
+              break;
+            }
+            if (!bestDoc) bestDoc = lf;
           }
+        }
+
+        if (bestDoc) {
+          const lp = fromFirestoreValue(bestDoc.profile);
+          const lm = fromFirestoreValue(bestDoc.members);
+          if (!p && lp) p = lp;
+          if (Array.isArray(lm) && lm.length > 0) m = lm;
+          if (!t) t = fromFirestoreValue(bestDoc.template);
+          if (!Array.isArray(l) || l.length === 0) l = fromFirestoreValue(bestDoc.logs) || [];
+          if (!s) s = fromFirestoreValue(bestDoc.settings);
+          foundFromLegacy = true;
         }
       }
     }
@@ -326,7 +342,6 @@ export async function loginUser(mobileInput, passwordInput) {
       p = { firstName: 'Hardik', lastName: 'Nandha', mobile: cleanMob };
     }
 
-    // First-time password setup for existing / Hardik account
     let needsCloudSave = foundFromLegacy;
     const chosenPin = String(passwordInput || '').trim();
 
@@ -334,7 +349,7 @@ export async function loginUser(mobileInput, passwordInput) {
       if (chosenPin.length < 4) {
         return {
           ok: false,
-          error: 'Tamaro juno data mali gayo che! Upar Password box ma tamaro navo Password/PIN (min 4 digits) lakhi fari Login dabavo.'
+          error: 'Tamaro juno data mali gayo che! Upar Password box ma navo Password/PIN (min 4 digits) lakhi fari Login dabavo.'
         };
       }
       p.password = chosenPin;
