@@ -102,55 +102,49 @@
       return digits;
     }
 
-   function fillFormFromRawText(raw) {
-  const text = String(raw || '').trim();
-  if (!text) return;
+    function fillFormFromRawText(raw) {
+      const text = String(raw || '').trim();
+      if (!text) return;
 
-  const nMatch = text.match(/^N(?:;[^:]*)?:([^;\r\n]*);([^;\r\n]*)/im);
-  const fnMatch = text.match(/^FN(?:;[^:]*)?:([^\r\n]+)/im);
-  const telLineMatch = text.match(/^TEL(?:;[^:]*)?:([^\r\n]+)/im);
-  const telAnyMatch = text.match(/\+?\d[\d\s\-()]{6,}\d/);
+      const nMatch = text.match(/^N(?:;[^:]*)?:([^;\r\n]*);([^;\r\n]*)/im);
+      const fnMatch = text.match(/^FN(?:;[^:]*)?:([^\r\n]+)/im);
+      const telLineMatch = text.match(/^TEL(?:;[^:]*)?:([^\r\n]+)/im);
+      const telAnyMatch = text.match(/\+?\d[\d\s\-()]{6,}\d/);
 
-  let firstName = '';
-  let lastName = '';
+      let firstName = '';
+      let lastName = '';
 
-  if (nMatch && (nMatch[1] || nMatch[2])) {
-    lastName = (nMatch[1] || '').trim();
-    firstName = (nMatch[2] || '').trim();
-  } else if (fnMatch && fnMatch[1]) {
-    const parts = fnMatch[1].trim().split(/\s+/).filter(Boolean);
-    firstName = parts[0] || '';
-    lastName = parts.slice(1).join(' ');
-  } else {
-    let cleanText = text
-      .replace(/BEGIN:VCARD|END:VCARD|VERSION:[^\r\n]*|FN:[^\r\n]*|TEL[^\r\n]*/gi, ' ');
-    if (telAnyMatch) {
-      cleanText = cleanText.replace(telAnyMatch[0], ' ');
+      if (nMatch && (nMatch[1] || nMatch[2])) {
+        lastName = (nMatch[1] || '').trim();
+        firstName = (nMatch[2] || '').trim();
+      } else if (fnMatch && fnMatch[1]) {
+        const parts = fnMatch[1].trim().split(/\s+/).filter(Boolean);
+        firstName = parts[0] || '';
+        lastName = parts.slice(1).join(' ');
+      } else {
+        let cleanText = text
+          .replace(/BEGIN:VCARD|END:VCARD|VERSION:[^\r\n]*|FN:[^\r\n]*|TEL[^\r\n]*/gi, ' ');
+        if (telAnyMatch) {
+          cleanText = cleanText.replace(telAnyMatch[0], ' ');
+        }
+        cleanText = cleanText.replace(/[^a-zA-Z\s]/g, ' ').trim();
+        const parts = cleanText.split(/\s+/).filter(Boolean);
+        firstName = parts[0] || '';
+        lastName = parts.slice(1).join(' ');
+      }
+
+      const rawPhone = telLineMatch ? telLineMatch[1] : (telAnyMatch ? telAnyMatch[0] : '');
+      const phone = normalizePhone(rawPhone);
+
+      if (firstName) $('mFirstName').value = firstName;
+      if (lastName) $('mLastName').value = lastName;
+      if (phone) $('mMobile').value = phone;
     }
-    cleanText = cleanText.replace(/[^a-zA-Z\s]/g, ' ').trim();
-    const parts = cleanText.split(/\s+/).filter(Boolean);
-    firstName = parts[0] || '';
-    lastName = parts.slice(1).join(' ');
-  }
 
-  const rawPhone = telLineMatch ? telLineMatch[1] : (telAnyMatch ? telAnyMatch[0] : '');
-  const phone = normalizePhone(rawPhone);
-
-  if (firstName) $('mFirstName').value = firstName;
-  if (lastName) $('mLastName').value = lastName;
-  if (phone) $('mMobile').value = phone;
-}
-
-  const rawPhone = telLineMatch ? telLineMatch[1] : (telAnyMatch ? telAnyMatch[0] : '');
-  const phone = normalizePhone(rawPhone);
-
-  if (firstName) $('mFirstName').value = firstName;
-  if (lastName) $('mLastName').value = lastName;
-  if (phone) $('mMobile').value = phone;
-}
-
-    $('toggleIosPasteBtn').addEventListener('click', () => {$('iosPasteBox').classList.toggle('hidden');
-      if (!$('iosPasteBox').classList.contains('hidden')) {$('quickPasteContact').focus();
+    $('toggleIosPasteBtn').addEventListener('click', () => {
+      $('iosPasteBox').classList.toggle('hidden');
+      if (!$('iosPasteBox').classList.contains('hidden')) {
+        $('quickPasteContact').focus();
       }
     });
 
@@ -172,7 +166,8 @@
     $('pickContactBtn').addEventListener('click', async () => {
       const supported = ('contacts' in navigator && 'select' in navigator.contacts);
       if (!supported) {
-        $('iosPasteBox').classList.remove('hidden');$('quickPasteContact').focus();
+        $('iosPasteBox').classList.remove('hidden');
+        $('quickPasteContact').focus();
         alert('iPhone / Safari ma direct contact popup Apple block kare che. Upar khulela box ma iPhone Contacts mathi "Share Contact → Copy" kari paste karo (athva .vcf upload karo) — form automatic fill thai jashe.');
         return;
       }
@@ -184,11 +179,13 @@
         const rawName = (c.name?.[0] || '').trim();
         const parts = rawName.split(/\s+/).filter(Boolean);
         $('mFirstName').value = parts[0] || '';
-        $('mLastName').value = parts.slice(1).join(' ') \vert{}\vert{} '';$('mMobile').value = normalizePhone(c.tel?.[0] || '');
+        $('mLastName').value = parts.slice(1).join(' ') || '';
+        $('mMobile').value = normalizePhone(c.tel?.[0] || '');
         $('mFirstName').focus();
       } catch (err) {
         if (err?.name !== 'AbortError') {
-          $('iosPasteBox').classList.remove('hidden');$('quickPasteContact').focus();
+          $('iosPasteBox').classList.remove('hidden');
+          $('quickPasteContact').focus();
         }
       }
     });
@@ -216,7 +213,8 @@
 
     function toggleCoachField() {
       const isCoach = $('mCoach').checked;
-      $('coachIdWrap').classList.toggle('hidden', !isCoach);$('mHerbalifeId').required = isCoach;
+      $('coachIdWrap').classList.toggle('hidden', !isCoach);
+      $('mHerbalifeId').required = isCoach;
       if (!isCoach) $('mHerbalifeId').value = '';
     }
 
@@ -292,13 +290,16 @@
       $('mFirstName').value = parts.firstName;
       $('mLastName').value = parts.lastName;
       $('mMobile').value = m.mobile;
-      $('mVp').value = m.vp \vert{}\vert{} '';$('mFamily').checked = !!m.familyMember;
+      $('mVp').value = m.vp || '';
+      $('mFamily').checked = !!m.familyMember;
       $('mCoach').checked = !!m.isCoach;
       toggleCoachField();
-      $('mHerbalifeId').value = m.herbalifeId \vert{}\vert{} '';$('mNasto').checked = !!m.nastoStart;
+      $('mHerbalifeId').value = m.herbalifeId || '';
+      $('mNasto').checked = !!m.nastoStart;
       $('mCloseFlag').checked = !!m.closingDate;
       $('mCloseDate').value = m.closingDate || '';
-      $('closeDateWrap').classList.toggle('hidden', !m.closingDate);$('cancelEditBtn').classList.remove('hidden');
+      $('closeDateWrap').classList.toggle('hidden', !m.closingDate);
+      $('cancelEditBtn').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -310,9 +311,11 @@
 
     function resetMForm() {
       $('memberForm').reset();
-      $('editId').value = '';$('quickPasteContact').value = '';
+      $('editId').value = '';
+      $('quickPasteContact').value = '';
       toggleCoachField();
-      $('closeDateWrap').classList.add('hidden');$('cancelEditBtn').classList.add('hidden');
+      $('closeDateWrap').classList.add('hidden');
+      $('cancelEditBtn').classList.add('hidden');
     }
 
     $('cancelEditBtn').addEventListener('click', resetMForm);
@@ -323,4 +326,52 @@
       const lastName = $('mLastName').value.trim();
       const fullName = [firstName, lastName].filter(Boolean).join(' ');
       const isFam = $('mFamily').checked;
-      const isCoach = $('m
+      const isCoach = $('mCoach').checked;
+      const herbalifeId = $('mHerbalifeId').value.trim();
+
+      if (isFam && !state.profile?.uplineCode?.trim()) {
+        return alert('Add Upline Code in Profile & Settings first.');
+      }
+      if (isCoach && !herbalifeId) {
+        $('mHerbalifeId').focus();
+        return alert('Herbalife ID is mandatory when Coach is selected.');
+      }
+
+      const id = $('editId').value || String(Date.now());
+      const prev = state.members.find(x => x.id === id);
+      const item = {
+        id,
+        firstName,
+        lastName,
+        name: fullName,
+        mobile: normalizePhone($('mMobile').value),
+        vp: $('mVp').value.trim(),
+        familyMember: isFam,
+        isCoach,
+        herbalifeId: isCoach ? herbalifeId : '',
+        nastoStart: $('mNasto').checked,
+        closingDate: $('mCloseFlag').checked ? ($('mCloseDate').value || todayStr()) : (prev?.closingDate || ''),
+        sendCount: prev?.sendCount || 0,
+        lastSentDate: prev?.lastSentDate || '',
+        selected: prev ? prev.selected : true
+      };
+      const idx = state.members.findIndex(x => x.id === id);
+      if (idx >= 0) state.members[idx] = item;
+      else state.members.unshift(item);
+      save();
+      resetMForm();
+      renderMembers();
+    });
+
+    $('toggleSelectBtn').addEventListener('click', () => {
+      const all = state.members.length > 0 && state.members.every(m => m.selected);
+      state.members.forEach(m => { m.selected = !all; });
+      save();
+      renderMembers();
+    });
+
+    renderMembers();
+    loadFromCloud(() => renderMembers());
+  </script>
+</body>
+</html>
