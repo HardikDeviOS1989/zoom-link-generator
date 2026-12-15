@@ -102,42 +102,43 @@
     }
 
     function fillFormFromRawText(raw) {
-      const text = String(raw || '').trim();
-      if (!text) return;
+  const text = String(raw || '').trim();
+  if (!text) return;
 
-      const nMatch = text.match(/^N(?:;[^:]*)?:([^;\r\n]*);([^;\r\n]*)/im);
-      const fnMatch = text.match(/^FN(?:;[^:]*)?:([^\r\n]+)/im);
-      const telLineMatch = text.match(/^TEL(?:;[^:]*)?:([^\r\n]+)/im);
-      const telAnyMatch = text.match(/(?:\+?\d[\d\s\-()]{7,}\d)/);
+  const nMatch = text.match(/^N(?:;[^:]*)?:([^;\r\n]*);([^;\r\n]*)/im);
+  const fnMatch = text.match(/^FN(?:;[^:]*)?:([^\r\n]+)/im);
+  const telLineMatch = text.match(/^TEL(?:;[^:]*)?:([^\r\n]+)/im);
+  const telAnyMatch = text.match(/\+?\d[\d\s\-()]{6,}\d/);
 
-      let firstName = '';
-      let lastName = '';
+  let firstName = '';
+  let lastName = '';
 
-      if (nMatch && (nMatch[1] || nMatch[2])) {
-        lastName = (nMatch[1] || '').trim();
-        firstName = (nMatch[2] || '').trim();
-      } else if (fnMatch && fnMatch[1]) {
-        const parts = fnMatch[1].trim().split(/\s+/).filter(Boolean);
-        firstName = parts[0] || '';
-        lastName = parts.slice(1).join(' ');
-      } else {
-        const cleanText = text
-          .replace(/BEGIN:VCARD|END:VCARD|VERSION:.*|FN:.*|TEL[^:]*:.*/gi, ' ')
-          .replace(telAnyMatch ? telAnyMatch[0] : '', ' ')
-          .replace(/[^\p{L}\s]/gu, ' ')
-          .trim();
-        const parts = cleanText.split(/\s+/).filter(Boolean);
-        firstName = parts[0] || '';
-        lastName = parts.slice(1).join(' ');
-      }
-
-      const rawPhone = telLineMatch ? telLineMatch[1] : (telAnyMatch ? telAnyMatch[0] : '');
-      const phone = normalizePhone(rawPhone);
-
-      if (firstName) $('mFirstName').value = firstName;
-      if (lastName) $('mLastName').value = lastName;
-      if (phone) $('mMobile').value = phone;
+  if (nMatch && (nMatch[1] || nMatch[2])) {
+    lastName = (nMatch[1] || '').trim();
+    firstName = (nMatch[2] || '').trim();
+  } else if (fnMatch && fnMatch[1]) {
+    const parts = fnMatch[1].trim().split(/\s+/).filter(Boolean);
+    firstName = parts[0] || '';
+    lastName = parts.slice(1).join(' ');
+  } else {
+    let cleanText = text
+      .replace(/BEGIN:VCARD|END:VCARD|VERSION:[^\r\n]*|FN:[^\r\n]*|TEL[^\r\n]*/gi, ' ');
+    if (telAnyMatch) {
+      cleanText = cleanText.replace(telAnyMatch[0], ' ');
     }
+    cleanText = cleanText.replace(/[^a-zA-Z\u0A80-\u0AFF\u0900-\u097F\s]/g, ' ').trim();
+    const parts = cleanText.split(/\s+/).filter(Boolean);
+    firstName = parts[0] || '';
+    lastName = parts.slice(1).join(' ');
+  }
+
+  const rawPhone = telLineMatch ? telLineMatch[1] : (telAnyMatch ? telAnyMatch[0] : '');
+  const phone = normalizePhone(rawPhone);
+
+  if (firstName) $('mFirstName').value = firstName;
+  if (lastName) $('mLastName').value = lastName;
+  if (phone) $('mMobile').value = phone;
+}
 
     $('toggleIosPasteBtn').addEventListener('click', () => {$('iosPasteBox').classList.toggle('hidden');
       if (!$('iosPasteBox').classList.contains('hidden')) {$('quickPasteContact').focus();
