@@ -18,7 +18,25 @@
 
     root.innerHTML = `
       <div class="card">
-        <h2>Add / Edit Member</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <h2 style="margin:0;">Add / Edit Member</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn secondary" id="pickContactBtn">📒 Pick from Contacts</button>
+            <button type="button" class="btn secondary" id="toggleIosPasteBtn">📲 iOS / Quick Paste</button>
+          </div>
+        </div>
+
+        <div id="iosPasteBox" class="hidden" style="background:#f3f7f4; border:1px solid #cfe3d6; padding:10px; border-radius:8px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+            <label for="quickPasteContact" style="margin:0;"><strong>iPhone / Quick Contact Fill</strong> (Share Contact → Copy &amp; Paste here)</label>
+            <label class="btn secondary" style="padding:4px 10px; font-size:12px; cursor:pointer; margin:0;">
+              📂 Upload .vcf
+              <input type="file" id="vcfFileInput" accept=".vcf,text/vcard" style="display:none;" />
+            </label>
+          </div>
+          <textarea id="quickPasteContact" rows="2" placeholder="Paste contact here (e.g. Ramesh Patel +91 98765 43210 or vCard) — it will only fill the form below so you can edit & save."></textarea>
+        </div>
+
         <form id="memberForm">
           <input type="hidden" id="editId" />
           <div class="grid-3">
@@ -75,6 +93,96 @@
       </div>
     `;
 
+    function normalizePhone(raw) {
+      const digits = String(raw || '').replace(/\D+/g, '');
+      if (!digits) return '';
+      if (digits.length === 10) return '91' + digits;
+      if (digits.length === 11 && digits.startsWith('0')) return '91' + digits.slice(1);
+      return digits;
+    }
+
+    function fillFormFromRawText(raw) {
+      const text = String(raw || '').trim();
+      if (!text) return;
+
+      const nMatch = text.match(/^N(?:;[^:]*)?:([^;\r\n]*);([^;\r\n]*)/im);
+      const fnMatch = text.match(/^FN(?:;[^:]*)?:([^\r\n]+)/im);
+      const telLineMatch = text.match(/^TEL(?:;[^:]*)?:([^\r\n]+)/im);
+      const telAnyMatch = text.match(/(?:\+?\d[\d\s\-()]{7,}\d)/);
+
+      let firstName = '';
+      let lastName = '';
+
+      if (nMatch && (nMatch[1] || nMatch[2])) {
+        lastName = (nMatch[1] || '').trim();
+        firstName = (nMatch[2] || '').trim();
+      } else if (fnMatch && fnMatch[1]) {
+        const parts = fnMatch[1].trim().split(/\s+/).filter(Boolean);
+        firstName = parts[0] || '';
+        lastName = parts.slice(1).join(' ');
+      } else {
+        const cleanText = text
+          .replace(/BEGIN:VCARD|END:VCARD|VERSION:.*|FN:.*|TEL[^:]*:.*/gi, ' ')
+          .replace(telAnyMatch ? telAnyMatch[0] : '', ' ')
+          .replace(/[^\p{L}\s]/gu, ' ')
+          .trim();
+        const parts = cleanText.split(/\s+/).filter(Boolean);
+        firstName = parts[0] || '';
+        lastName = parts.slice(1).join(' ');
+      }
+
+      const rawPhone = telLineMatch ? telLineMatch[1] : (telAnyMatch ? telAnyMatch[0] : '');
+      const phone = normalizePhone(rawPhone);
+
+      if (firstName) $('mFirstName').value = firstName;
+      if (lastName) $('mLastName').value = lastName;
+      if (phone) $('mMobile').value = phone;
+    }
+
+    $('toggleIosPasteBtn').addEventListener('click', () => {$('iosPasteBox').classList.toggle('hidden');
+      if (!$('iosPasteBox').classList.contains('hidden')) {$('quickPasteContact').focus();
+      }
+    });
+
+    $('quickPasteContact').addEventListener('input', e => {
+      fillFormFromRawText(e.target.value);
+    });
+
+    $('vcfFileInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        fillFormFromRawText(reader.result);
+        $('mFirstName').focus();
+      };
+      reader.readAsText(file);
+    });
+
+    $('pickContactBtn').addEventListener('click', async () => {
+      const supported = ('contacts' in navigator && 'select' in navigator.contacts);
+      if (!supported) {
+        $('iosPasteBox').classList.remove('hidden');$('quickPasteContact').focus();
+        alert('iPhone / Safari ma direct contact popup Apple block kare che. Upar khulela box ma iPhone Contacts mathi "Share Contact → Copy" kari paste karo (athva .vcf upload karo) — form automatic fill thai jashe.');
+        return;
+      }
+      try {
+        const contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+        if (!contacts || !contacts.length) return;
+
+        const c = contacts[0];
+        const rawName = (c.name?.[0] || '').trim();
+        const parts = rawName.split(/\s+/).filter(Boolean);
+        $('mFirstName').value = parts[0] || '';
+        $('mLastName').value = parts.slice(1).join(' ') \vert{}\vert{} '';$('mMobile').value = normalizePhone(c.tel?.[0] || '');
+        $('mFirstName').focus();
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
+          $('iosPasteBox').classList.remove('hidden');$('quickPasteContact').focus();
+        }
+      }
+    });
+
     function getMemberDisplayName(m) {
       const fn = (m.firstName || '').trim();
       const ln = (m.lastName || '').trim();
@@ -98,8 +206,7 @@
 
     function toggleCoachField() {
       const isCoach = $('mCoach').checked;
-      $('coachIdWrap').classList.toggle('hidden', !isCoach);
-      $('mHerbalifeId').required = isCoach;
+      $('coachIdWrap').classList.toggle('hidden', !isCoach);$('mHerbalifeId').required = isCoach;
       if (!isCoach) $('mHerbalifeId').value = '';
     }
 
@@ -175,16 +282,13 @@
       $('mFirstName').value = parts.firstName;
       $('mLastName').value = parts.lastName;
       $('mMobile').value = m.mobile;
-      $('mVp').value = m.vp || '';
-      $('mFamily').checked = !!m.familyMember;
+      $('mVp').value = m.vp \vert{}\vert{} '';$('mFamily').checked = !!m.familyMember;
       $('mCoach').checked = !!m.isCoach;
       toggleCoachField();
-      $('mHerbalifeId').value = m.herbalifeId || '';
-      $('mNasto').checked = !!m.nastoStart;
+      $('mHerbalifeId').value = m.herbalifeId \vert{}\vert{} '';$('mNasto').checked = !!m.nastoStart;
       $('mCloseFlag').checked = !!m.closingDate;
       $('mCloseDate').value = m.closingDate || '';
-      $('closeDateWrap').classList.toggle('hidden', !m.closingDate);
-      $('cancelEditBtn').classList.remove('hidden');
+      $('closeDateWrap').classList.toggle('hidden', !m.closingDate);$('cancelEditBtn').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -196,10 +300,9 @@
 
     function resetMForm() {
       $('memberForm').reset();
-      $('editId').value = '';
+      $('editId').value = '';$('quickPasteContact').value = '';
       toggleCoachField();
-      $('closeDateWrap').classList.add('hidden');
-      $('cancelEditBtn').classList.add('hidden');
+      $('closeDateWrap').classList.add('hidden');$('cancelEditBtn').classList.add('hidden');
     }
 
     $('cancelEditBtn').addEventListener('click', resetMForm);
@@ -210,52 +313,4 @@
       const lastName = $('mLastName').value.trim();
       const fullName = [firstName, lastName].filter(Boolean).join(' ');
       const isFam = $('mFamily').checked;
-      const isCoach = $('mCoach').checked;
-      const herbalifeId = $('mHerbalifeId').value.trim();
-
-      if (isFam && !state.profile?.uplineCode?.trim()) {
-        return alert('Add Upline Code in Profile & Settings first.');
-      }
-      if (isCoach && !herbalifeId) {
-        $('mHerbalifeId').focus();
-        return alert('Herbalife ID is mandatory when Coach is selected.');
-      }
-
-      const id = $('editId').value || String(Date.now());
-      const prev = state.members.find(x => x.id === id);
-      const item = {
-        id,
-        firstName,
-        lastName,
-        name: fullName,
-        mobile: $('mMobile').value.trim(),
-        vp: $('mVp').value.trim(),
-        familyMember: isFam,
-        isCoach,
-        herbalifeId: isCoach ? herbalifeId : '',
-        nastoStart: $('mNasto').checked,
-        closingDate: $('mCloseFlag').checked ? ($('mCloseDate').value || todayStr()) : (prev?.closingDate || ''),
-        sendCount: prev?.sendCount || 0,
-        lastSentDate: prev?.lastSentDate || '',
-        selected: prev ? prev.selected : true
-      };
-      const idx = state.members.findIndex(x => x.id === id);
-      if (idx >= 0) state.members[idx] = item;
-      else state.members.unshift(item);
-      save();
-      resetMForm();
-      renderMembers();
-    });
-
-    $('toggleSelectBtn').addEventListener('click', () => {
-      const all = state.members.length > 0 && state.members.every(m => m.selected);
-      state.members.forEach(m => { m.selected = !all; });
-      save();
-      renderMembers();
-    });
-
-    renderMembers();
-    loadFromCloud(() => renderMembers());
-  </script>
-</body>
-</html>
+      const isCoach = $('m
