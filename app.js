@@ -4,7 +4,8 @@ export const KEYS = {
   template: 'wls_template_v1',
   logs: 'wls_logs_v1',
   settings: 'wls_settings_v1',
-  sidebarCollapsed: 'wls_sidebar_collapsed_v1'
+  sidebarCollapsed: 'wls_sidebar_collapsed_v1',
+  activeUid: 'wls_last_uid_v1'
 };
 
 export const DEFAULT_MSG = `🌿 JAV / JAGRUTI – JAYESH GROUP 🌿
@@ -41,9 +42,11 @@ export function esc(s) {
 }
 
 export function cleanPhone(p) {
-  const d = (p || '').replace(/\D+/g, '');
+  const d = String(p || '').replace(/\D+/g, '');
   if (!d) return '';
-  return d.length === 10 ? '91' + d : d;
+  if (d.length === 10) return '91' + d;
+  if (d.length === 11 && d.startsWith('0')) return '91' + d.slice(1);
+  return d;
 }
 
 export function extractZoomUrl(text) {
@@ -105,13 +108,36 @@ export function makePersonalizedMsg(member) {
 function getUserDocId() {
   const p = state.profile;
   if (p?.mobile) {
-    const cleaned = p.mobile.replace(/\D+/g, '');
-    if (cleaned) return 'user_' + cleaned;
+    const cleaned = cleanPhone(p.mobile);
+    if (cleaned) {
+      const uid = 'user_' + cleaned;
+      localStorage.setItem(KEYS.activeUid, uid);
+      return uid;
+    }
   }
+  const savedUid = localStorage.getItem(KEYS.activeUid);
+  if (savedUid) return savedUid;
   if (p?.firstName) {
     return 'user_' + p.firstName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
   }
   return 'default_workspace';
+}
+
+export function isLoggedIn() {
+  const hasUid = !!localStorage.getItem(KEYS.activeUid);
+  const hasProfile = !!(state.profile && (state.profile.mobile || state.profile.firstName));
+  return hasUid && hasProfile;
+}
+
+export function logoutUser() {
+  state.profile = null;
+  state.members = [];
+  state.logs = [];
+  localStorage.removeItem(KEYS.profile);
+  localStorage.removeItem(KEYS.members);
+  localStorage.removeItem(KEYS.logs);
+  localStorage.removeItem(KEYS.activeUid);
+  window.location.href = 'login.html';
 }
 
 function toFirestoreValue(val) {
@@ -202,10 +228,10 @@ export async function syncToCloud() {
   }
 }
 
-export function save() {
+export async function save() {
   saveLocalOnly();
   refreshBadges();
-  syncToCloud();
+  await syncToCloud();
 }
 
 export async function loadFromCloud(onDataUpdated) {
@@ -228,9 +254,9 @@ export async function loadFromCloud(onDataUpdated) {
       const s = fromFirestoreValue(fields.settings);
 
       if (p) state.profile = p;
-      if (Array.isArray(m) && m.length) state.members = m;
+      if (Array.isArray(m)) state.members = m;
       if (typeof t === 'string') state.template = t;
-      if (Array.isArray(l) && l.length) state.logs = l;
+      if (Array.isArray(l)) state.logs = l;
       if (s && typeof s === 'object') {
         state.settings.familyMode = s.familyMode !== undefined ? !!s.familyMode : true;
       }
@@ -245,7 +271,103 @@ export async function loadFromCloud(onDataUpdated) {
   }
 }
 
+export async function loginUser(mobileInput, passwordInput) {
+  const cleanMob = cleanPhone(mobileInput);
+  if (!cleanMob) return { ok: false, error: 'Enter a valid mobile number.' };
+
+  const uid = 'user_' + cleanMob;
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+
+  try {
+    const res = await fetch(docUrl);
+    if (res.status === 404) {
+      return { ok: false, error: 'Account not found. Please switch to "New User Sign Up".' };
+    }
+    if (!res.ok) {
+      return { ok: false, error: 'Server error (' + res.status + '). Please try again.' };
+    }
+
+    const data = await res.json();
+    const fields = data?.fields || {};
+    const p = fromFirestoreValue(fields.profile);
+
+    if (!p) {
+      return { ok: false, error: 'Profile data not found for this account.' };
+    }
+
+    if (p.password && String(p.password) !== String(passwordInput)) {
+      return { ok: false, error: 'Incorrect Password / PIN.' };
+    }
+
+    const m = fromFirestoreValue(fields.members);
+    const t = fromFirestoreValue(fields.template);
+    const l = fromFirestoreValue(fields.logs);
+    const s = fromFirestoreValue(fields.settings);
+
+    state.profile = { ...p, mobile: cleanMob };
+    state.members = Array.isArray(m) ? m : [];
+    state.template = typeof t === 'string' ? t : DEFAULT_MSG;
+    state.logs = Array.isArray(l) ? l : [];
+    state.settings = {
+      familyMode: s && typeof s === 'object' && s.familyMode !== undefined ? !!s.familyMode : true
+    };
+
+    localStorage.setItem(KEYS.activeUid, uid);
+    saveLocalOnly();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: 'Network error: ' + (err?.message || err) };
+  }
+}
+
+export async function registerNewUser(profileInput) {
+  const cleanMob = cleanPhone(profileInput.mobile);
+  if (!cleanMob || cleanMob.length < 10) {
+    return { ok: false, error: 'Please enter a valid mobile number.' };
+  }
+
+  const uid = 'user_' + cleanMob;
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+
+  try {
+    const checkRes = await fetch(docUrl);
+    if (checkRes.ok) {
+      return { ok: false, error: 'This mobile number is already registered. Please use Login.' };
+    }
+
+    state.profile = {
+      firstName: (profileInput.firstName || '').trim(),
+      lastName: (profileInput.lastName || '').trim(),
+      mobile: cleanMob,
+      password: (profileInput.password || '').trim(),
+      email: (profileInput.email || '').trim(),
+      dob: (profileInput.dob || '').trim(),
+      herbalifeId: (profileInput.herbalifeId || '').trim(),
+      uplineCode: (profileInput.uplineCode || '').trim(),
+      city: (profileInput.city || '').trim(),
+      state: (profileInput.state || '').trim(),
+      pinCode: (profileInput.pinCode || '').trim(),
+      address: (profileInput.address || '').trim()
+    };
+    state.members = [];
+    state.logs = [];
+    state.template = DEFAULT_MSG;
+    state.settings = { familyMode: true };
+
+    localStorage.setItem(KEYS.activeUid, uid);
+    await save();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: 'Could not create account: ' + (err?.message || err) };
+  }
+}
+
 export function initShell(activeKey, pageTitleText) {
+  if (!isLoggedIn()) {
+    window.location.href = 'login.html';
+    return document.createElement('div');
+  }
+
   document.body.innerHTML = `
     <div class="backdrop" id="backdrop"></div>
     <div class="layout">
