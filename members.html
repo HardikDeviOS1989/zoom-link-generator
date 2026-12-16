@@ -11,9 +11,10 @@
 <body>
   <script type="module">
     import {
-      state, $, todayStr, esc, makeUname,
-      save, loadFromCloud, initShell
+      state, $, todayStr, esc, cleanPhone, isValidPhone,
+      makeUname, save, initShell
     } from './app.js';
+    import { fetchUserDataFromDb } from './db.js';
 
     const root = initShell('members', 'Members & Flags');
 
@@ -88,19 +89,14 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <h2 style="margin:0;">Members List</h2>
-          <button type="button" class="btn secondary" id="toggleSelectBtn">Select / Deselect All</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn secondary" id="reloadDbMembersBtn">🔄 Reload from Database</button>
+            <button type="button" class="btn secondary" id="toggleSelectBtn">Select / Deselect All</button>
+          </div>
         </div>
         <div id="memberList" class="member-list"></div>
       </div>
     `;
-
-    function normalizePhone(raw) {
-      const digits = String(raw || '').replace(/\D+/g, '');
-      if (!digits) return '';
-      if (digits.length === 10) return '91' + digits;
-      if (digits.length === 11 && digits.startsWith('0')) return '91' + digits.slice(1);
-      return digits;
-    }
 
     function fillFormFromRawText(raw) {
       const text = String(raw || '').trim();
@@ -134,7 +130,7 @@
       }
 
       const rawPhone = telLineMatch ? telLineMatch[1] : (telAnyMatch ? telAnyMatch[0] : '');
-      const phone = normalizePhone(rawPhone);
+      const phone = cleanPhone(rawPhone);
 
       if (firstName) $('mFirstName').value = firstName;
       if (lastName) $('mLastName').value = lastName;
@@ -180,7 +176,7 @@
         const parts = rawName.split(/\s+/).filter(Boolean);
         $('mFirstName').value = parts[0] || '';
         $('mLastName').value = parts.slice(1).join(' ') || '';
-        $('mMobile').value = normalizePhone(c.tel?.[0] || '');
+        $('mMobile').value = cleanPhone(c.tel?.[0] || '');
         $('mFirstName').focus();
       } catch (err) {
         if (err?.name !== 'AbortError') {
@@ -234,7 +230,7 @@
     function renderMembers() {
       const box = $('memberList');
       if (!state.members.length) {
-        box.innerHTML = '<p class="sub">No members added yet.</p>';
+        box.innerHTML = '<p class="sub">No members loaded yet. Add a member above or click "Reload from Database".</p>';
         return;
       }
       box.innerHTML = state.members.map(m => {
@@ -320,15 +316,20 @@
 
     $('cancelEditBtn').addEventListener('click', resetMForm);
 
-    $('memberForm').addEventListener('submit', e => {
+    $('memberForm').addEventListener('submit', async e => {
       e.preventDefault();
       const firstName = $('mFirstName').value.trim();
       const lastName = $('mLastName').value.trim();
       const fullName = [firstName, lastName].filter(Boolean).join(' ');
+      const normalizedMobile = cleanPhone($('mMobile').value);
       const isFam = $('mFamily').checked;
       const isCoach = $('mCoach').checked;
       const herbalifeId = $('mHerbalifeId').value.trim();
 
+      if (!isValidPhone(normalizedMobile)) {
+        $('mMobile').focus();
+        return alert('Please enter a valid mobile number.');
+      }
       if (isFam && !state.profile?.uplineCode?.trim()) {
         return alert('Add Upline Code in Profile & Settings first.');
       }
@@ -337,14 +338,20 @@
         return alert('Herbalife ID is mandatory when Coach is selected.');
       }
 
-      const id = $('editId').value || String(Date.now());
+      const editingId = $('editId').value;
+      const duplicate = state.members.find(x => cleanPhone(x.mobile) === normalizedMobile && x.id !== editingId);
+      if (duplicate) {
+        return alert(`Member "${getMemberDisplayName(duplicate)}" is already added with this mobile number.`);
+      }
+
+      const id = editingId || String(Date.now());
       const prev = state.members.find(x => x.id === id);
       const item = {
         id,
         firstName,
         lastName,
         name: fullName,
-        mobile: normalizePhone($('mMobile').value),
+        mobile: normalizedMobile,
         vp: $('mVp').value.trim(),
         familyMember: isFam,
         isCoach,
@@ -358,9 +365,17 @@
       const idx = state.members.findIndex(x => x.id === id);
       if (idx >= 0) state.members[idx] = item;
       else state.members.unshift(item);
-      save();
+
+      $('saveMemberBtn').disabled = true;
+      await save();
+      $('saveMemberBtn').disabled = false;
+
       resetMForm();
       renderMembers();
+    });
+
+    $('reloadDbMembersBtn').addEventListener('click', async () => {
+      await fetchUserDataFromDb(() => renderMembers());
     });
 
     $('toggleSelectBtn').addEventListener('click', () => {
@@ -371,7 +386,7 @@
     });
 
     renderMembers();
-    loadFromCloud(() => renderMembers());
+    fetchUserDataFromDb(() => renderMembers());
   </script>
 </body>
 </html>
