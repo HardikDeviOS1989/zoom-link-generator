@@ -42,11 +42,27 @@ export function esc(s) {
 }
 
 export function cleanPhone(p) {
-  const d = String(p || '').replace(/\D+/g, '');
+  let d = String(p || '').replace(/\D+/g, '');
   if (!d) return '';
-  if (d.length === 10) return '91' + d;
-  if (d.length === 11 && d.startsWith('0')) return '91' + d.slice(1);
+  if (d.length === 11 && d.startsWith('0')) {
+    d = '91' + d.slice(1);
+  } else if (d.length === 10) {
+    d = '91' + d;
+  }
   return d;
+}
+
+export function isValidPhone(p) {
+  const c = cleanPhone(p);
+  return c.length >= 10 && c.length <= 15;
+}
+
+export function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
+}
+
+export function isValidPin(pin) {
+  return String(pin || '').trim().length >= 4;
 }
 
 export function extractZoomUrl(text) {
@@ -253,7 +269,7 @@ export async function loadFromCloud(onDataUpdated) {
       const l = fromFirestoreValue(fields.logs);
       const s = fromFirestoreValue(fields.settings);
 
-      if (p) state.profile = p;
+      if (p) state.profile = { ...p, mobile: cleanPhone(p.mobile || state.profile?.mobile) };
       if (Array.isArray(m)) state.members = m;
       if (typeof t === 'string') state.template = t;
       if (Array.isArray(l)) state.logs = l;
@@ -272,69 +288,60 @@ export async function loadFromCloud(onDataUpdated) {
 }
 
 export async function loginUser(mobileInput, passwordInput) {
-  const cleanMob = cleanPhone(mobileInput);
-  if (!cleanMob) return { ok: false, error: 'Enter a valid mobile number.' };
+  if (!isValidPhone(mobileInput)) {
+    return { ok: false, error: 'Mobile number is mandatory. Please enter a valid mobile number.' };
+  }
+  if (!isValidPin(passwordInput)) {
+    return { ok: false, error: 'Password / PIN must be at least 4 characters.' };
+  }
 
+  const cleanMob = cleanPhone(mobileInput);
+  const last10 = cleanMob.slice(-10);
   const uid = 'user_' + cleanMob;
   const baseUsersUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users`;
 
+  const candidateIds = Array.from(new Set([
+    uid,
+    'user_0' + last10,
+    'user_' + last10,
+    'default_workspace'
+  ]));
+
   try {
-    const res = await fetch(`${baseUsersUrl}/${encodeURIComponent(uid)}`);
-    let fields = null;
-    let foundFromLegacy = false;
+    let p = null;
+    let m = [];
+    let t = null;
+    let l = [];
+    let s = null;
+    let foundAny = false;
+    let needsMigrationToCanonical = false;
 
-    if (res.ok) {
+    for (const cid of candidateIds) {
+      const res = await fetch(`${baseUsersUrl}/${encodeURIComponent(cid)}`);
+      if (!res.ok) continue;
+
       const data = await res.json();
-      fields = data?.fields || null;
-    }
+      const fields = data?.fields || {};
+      const cp = fromFirestoreValue(fields.profile);
+      const cm = fromFirestoreValue(fields.members);
+      const ct = fromFirestoreValue(fields.template);
+      const cl = fromFirestoreValue(fields.logs);
+      const cs = fromFirestoreValue(fields.settings);
 
-    let p = fields ? fromFirestoreValue(fields.profile) : null;
-    let m = fields ? fromFirestoreValue(fields.members) : [];
-    let t = fields ? fromFirestoreValue(fields.template) : null;
-    let l = fields ? fromFirestoreValue(fields.logs) : [];
-    let s = fields ? fromFirestoreValue(fields.settings) : null;
-
-    // If members list is empty, scan the entire 'users' collection for any existing member list
-    if (!Array.isArray(m) || m.length === 0) {
-      const listRes = await fetch(`${baseUsersUrl}?pageSize=50`);
-      if (listRes.ok) {
-        const listData = await listRes.json();
-        const docs = listData?.documents || [];
-        let bestDoc = null;
-
-        for (const d of docs) {
-          const lf = d?.fields || {};
-          const lm = fromFirestoreValue(lf.members);
-          const lp = fromFirestoreValue(lf.profile);
-          if (Array.isArray(lm) && lm.length > 0) {
-            const isHardikDoc =
-              (lp?.firstName || '').toLowerCase().includes('hardik') ||
-              (lp?.mobile || '').includes(cleanMob.slice(-10)) ||
-              d.name.endsWith('/default_workspace') ||
-              d.name.endsWith('/user_hardik');
-
-            if (isHardikDoc) {
-              bestDoc = lf;
-              break;
-            }
-            if (!bestDoc) bestDoc = lf;
-          }
-        }
-
-        if (bestDoc) {
-          const lp = fromFirestoreValue(bestDoc.profile);
-          const lm = fromFirestoreValue(bestDoc.members);
-          if (!p && lp) p = lp;
-          if (Array.isArray(lm) && lm.length > 0) m = lm;
-          if (!t) t = fromFirestoreValue(bestDoc.template);
-          if (!Array.isArray(l) || l.length === 0) l = fromFirestoreValue(bestDoc.logs) || [];
-          if (!s) s = fromFirestoreValue(bestDoc.settings);
-          foundFromLegacy = true;
-        }
+      if (cp || (Array.isArray(cm) && cm.length > 0) || (Array.isArray(cl) && cl.length > 0)) {
+        foundAny = true;
+        if (cid !== uid) needsMigrationToCanonical = true;
       }
+
+      if (!p && cp) p = cp;
+      if (cp?.password && !p?.password) p.password = cp.password;
+      if ((!Array.isArray(m) || m.length === 0) && Array.isArray(cm) && cm.length > 0) m = cm;
+      if (!t && typeof ct === 'string') t = ct;
+      if ((!Array.isArray(l) || l.length === 0) && Array.isArray(cl) && cl.length > 0) l = cl;
+      if (!s && cs && typeof cs === 'object') s = cs;
     }
 
-    if (!p && (!Array.isArray(m) || m.length === 0)) {
+    if (!foundAny) {
       return { ok: false, error: 'Account not found. Please switch to "New User Sign Up".' };
     }
 
@@ -342,18 +349,10 @@ export async function loginUser(mobileInput, passwordInput) {
       p = { firstName: 'Hardik', lastName: 'Nandha', mobile: cleanMob };
     }
 
-    let needsCloudSave = foundFromLegacy;
     const chosenPin = String(passwordInput || '').trim();
-
     if (!p.password) {
-      if (chosenPin.length < 4) {
-        return {
-          ok: false,
-          error: 'Tamaro juno data mali gayo che! Upar Password box ma navo Password/PIN (min 4 digits) lakhi fari Login dabavo.'
-        };
-      }
       p.password = chosenPin;
-      needsCloudSave = true;
+      needsMigrationToCanonical = true;
     } else if (String(p.password) !== chosenPin) {
       return { ok: false, error: 'Incorrect Password / PIN.' };
     }
@@ -369,7 +368,7 @@ export async function loginUser(mobileInput, passwordInput) {
     localStorage.setItem(KEYS.activeUid, uid);
     saveLocalOnly();
 
-    if (needsCloudSave) {
+    if (needsMigrationToCanonical) {
       await syncToCloud();
     }
 
@@ -380,11 +379,17 @@ export async function loginUser(mobileInput, passwordInput) {
 }
 
 export async function registerNewUser(profileInput) {
-  const cleanMob = cleanPhone(profileInput.mobile);
-  if (!cleanMob || cleanMob.length < 10) {
-    return { ok: false, error: 'Please enter a valid mobile number.' };
+  if (!isValidPhone(profileInput.mobile)) {
+    return { ok: false, error: 'Mobile number is mandatory. Please enter a valid mobile number.' };
+  }
+  if (!isValidEmail(profileInput.email)) {
+    return { ok: false, error: 'Please enter a valid Email ID.' };
+  }
+  if (!isValidPin(profileInput.password)) {
+    return { ok: false, error: 'Password / PIN must be at least 4 characters.' };
   }
 
+  const cleanMob = cleanPhone(profileInput.mobile);
   const uid = 'user_' + cleanMob;
   const docUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
 
@@ -398,8 +403,8 @@ export async function registerNewUser(profileInput) {
       firstName: (profileInput.firstName || '').trim(),
       lastName: (profileInput.lastName || '').trim(),
       mobile: cleanMob,
-      password: (profileInput.password || '').trim(),
-      email: (profileInput.email || '').trim(),
+      email: String(profileInput.email || '').trim(),
+      password: String(profileInput.password || '').trim(),
       dob: (profileInput.dob || '').trim(),
       herbalifeId: (profileInput.herbalifeId || '').trim(),
       uplineCode: (profileInput.uplineCode || '').trim(),
