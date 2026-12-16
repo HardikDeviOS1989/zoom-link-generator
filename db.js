@@ -57,16 +57,20 @@ export function getUserDocUrl(docId) {
   return `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(docId)}`;
 }
 
-// Fetch user's members & full data from database (with fallback check for legacy doc IDs)
+// Fetch & merge user's members, logs, and profile from all matching docs in 'users' collection
 export async function fetchUserDataFromDb(onLoaded) {
   try {
     setCloudBadge('Cloud: Loading...');
     const primaryId = getCanonicalDocId();
     const last10 = cleanPhone(state.profile?.mobile || '').slice(-10);
-    const candidateIds = Array.from(new Set([
+    const allowedIds = new Set([
       primaryId,
-      ...(last10 ? ['user_0' + last10, 'user_' + last10] : [])
-    ]));
+      ...(last10 ? ['user_0' + last10, 'user_' + last10] : []),
+      'default_workspace'
+    ]);
+
+    const listUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users?pageSize=50`;
+    const listRes = await fetch(listUrl);
 
     let mergedProfile = state.profile ? { ...state.profile } : null;
     let mergedMembers = Array.isArray(state.members) ? [...state.members] : [];
@@ -75,37 +79,30 @@ export async function fetchUserDataFromDb(onLoaded) {
     let mergedSettings = { ...state.settings };
     let needsBackfill = false;
 
-    // Fetch existing docs cleanly via :runQuery (avoids 404 console noise for missing candidate IDs)
-    const queryUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents:runQuery`;
-    const docPaths = candidateIds.map(
-      cid => `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${cid}`
-    );
+    if (listRes.ok) {
+      const listData = await listRes.json();
+      const docs = listData?.documents || [];
 
-    const qRes = await fetch(queryUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        structuredQuery: {
-          from: [{ collectionId: 'users' }],
-          where: {
-            fieldFilter: {
-              field: { fieldPath: '__name__' },
-              op: 'IN',
-              value: { arrayValue: { values: docPaths.map(p => ({ referenceValue: p })) } }
-            }
-          }
-        }
-      })
-    });
+      // Sort so primaryId comes first, followed by user_0..., then default_workspace
+      docs.sort((a, b) => {
+        const idA = a.name.split('/').pop();
+        const idB = b.name.split('/').pop();
+        if (idA === primaryId) return -1;
+        if (idB === primaryId) return 1;
+        if (idA === 'default_workspace') return 1;
+        if (idB === 'default_workspace') return -1;
+        return 0;
+      });
 
-    if (qRes.ok) {
-      const rows = await qRes.json();
-      for (const row of rows) {
-        const doc = row?.document;
-        if (!doc?.fields) continue;
+      const seenMemberPhones = new Set(
+        mergedMembers.map(m => cleanPhone(m.mobile || '') || (m.name || '').toLowerCase()).filter(Boolean)
+      );
+
+      for (const doc of docs) {
         const cid = doc.name.split('/').pop();
-        const fields = doc.fields;
+        if (!allowedIds.has(cid)) continue;
 
+        const fields = doc.fields || {};
         const p = fromFirestoreValue(fields.profile);
         const m = fromFirestoreValue(fields.members);
         const t = fromFirestoreValue(fields.template);
@@ -114,26 +111,68 @@ export async function fetchUserDataFromDb(onLoaded) {
 
         if (p) {
           mergedProfile = {
-            ...(mergedProfile || {}),
             ...p,
-            mobile: cleanPhone(p.mobile || mergedProfile?.mobile)
+            ...(mergedProfile || {}),
+            mobile: cleanPhone(mergedProfile?.mobile || p.mobile)
           };
         }
-        if (Array.isArray(m) && m.length > 0 && (cid === primaryId || mergedMembers.length === 0)) {
-          mergedMembers = m;
-          if (cid !== primaryId) needsBackfill = true;
+
+        if (Array.isArray(m) && m.length > 0) {
+          for (const item of m) {
+            if (!item || typeof item !== 'object') continue;
+            const key = cleanPhone(item.mobile || '') || (item.name || '').toLowerCase();
+            if (key && seenMemberPhones.has(key)) continue;
+            if (key) seenMemberPhones.add(key);
+            mergedMembers.push(item);
+            if (cid !== primaryId) needsBackfill = true;
+          }
         }
-        if (typeof t === 'string' && t.trim()) {
+
+        if (typeof t === 'string' && t.trim() && (!mergedTemplate || mergedTemplate === DEFAULT_MSG)) {
           mergedTemplate = t;
         }
-        if (Array.isArray(l) && l.length > 0 && (cid === primaryId || mergedLogs.length === 0)) {
+
+        if (Array.isArray(l) && l.length > 0 && mergedLogs.length === 0) {
           mergedLogs = l;
           if (cid !== primaryId) needsBackfill = true;
         }
+
         if (s && typeof s === 'object' && s.familyMode !== undefined) {
           mergedSettings.familyMode = !!s.familyMode;
         }
       }
+    }
+
+    // Fallback: if members array is still empty but logs exist, reconstruct members from logs
+    if (mergedMembers.length === 0 && mergedLogs.length > 0) {
+      const seenPhones = new Set();
+      for (const item of mergedLogs) {
+        const mob = cleanPhone(item?.mobile || '');
+        const rawName = String(item?.memberName || '').trim();
+        if (!mob && !rawName) continue;
+        const key = mob || rawName.toLowerCase();
+        if (seenPhones.has(key)) continue;
+        seenPhones.add(key);
+
+        const parts = rawName.split(/\s+/).filter(Boolean);
+        mergedMembers.push({
+          id: String(Date.now() + mergedMembers.length),
+          firstName: parts[0] || rawName || 'Member',
+          lastName: parts.slice(1).join(' '),
+          name: rawName || mob,
+          mobile: mob,
+          vp: '',
+          familyMember: false,
+          isCoach: false,
+          herbalifeId: '',
+          nastoStart: false,
+          closingDate: '',
+          sendCount: mergedLogs.filter(x => cleanPhone(x?.mobile || '') === mob && mob).length || 1,
+          lastSentDate: item?.sentDate || '',
+          selected: true
+        });
+      }
+      if (mergedMembers.length > 0) needsBackfill = true;
     }
 
     if (mergedProfile) state.profile = mergedProfile;
@@ -159,6 +198,7 @@ export async function fetchUserDataFromDb(onLoaded) {
     return { ok: false, members: state.members };
   }
 }
+
 export async function pushUserDataToDb() {
   try {
     setCloudBadge('Cloud: Saving...');
