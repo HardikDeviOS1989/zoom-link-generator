@@ -10,7 +10,7 @@
 </head>
 <body>
   <script type="module">
-    import { state, $, isValidPin, save, initShell } from './app.js';
+    import { state, $, cleanPhone, isValidPhone, isValidEmail, save, initShell } from './app.js';
     import { fetchUserDataFromDb } from './db.js';
 
     const root = initShell('profile', 'Profile & Settings');
@@ -40,16 +40,16 @@
 
           <div class="grid-2">
             <div>
-              <label for="pMobile">Mobile No. (Locked — Cannot Change)</label>
-              <input id="pMobile" type="tel" readonly style="background:#eef2ef; color:#4b5e53; cursor:not-allowed;" />
+              <label id="pMobileLabel" for="pMobile">Mobile No. *</label>
+              <input id="pMobile" type="tel" required placeholder="e.g. 9106677157" />
             </div>
             <div>
-              <label for="pEmail">Email ID (Locked — Cannot Change)</label>
-              <input id="pEmail" type="email" readonly style="background:#eef2ef; color:#4b5e53; cursor:not-allowed;" />
+              <label id="pEmailLabel" for="pEmail">Email ID</label>
+              <input id="pEmail" type="email" placeholder="name@example.com" />
             </div>
           </div>
 
-          <div class="grid-3">
+          <div class="grid-2">
             <div>
               <label for="pHerbalifeId">Herbalife ID (Optional)</label>
               <input id="pHerbalifeId" type="text" placeholder="e.g. W12345678" />
@@ -57,10 +57,6 @@
             <div>
               <label for="pUplineCode">Upline / Group Code (Optional)</label>
               <input id="pUplineCode" type="text" placeholder="e.g. HD89" />
-            </div>
-            <div>
-              <label for="pPassword">Login Password / PIN *</label>
-              <input id="pPassword" type="text" required minlength="4" />
             </div>
           </div>
 
@@ -97,16 +93,49 @@
       </div>
     `;
 
+    function applyLockState(inputEl, labelEl, value, lockedText, editableText) {
+      inputEl.value = value;
+      if (value) {
+        inputEl.readOnly = true;
+        inputEl.style.background = '#eef2ef';
+        inputEl.style.color = '#4b5e53';
+        inputEl.style.cursor = 'not-allowed';
+        labelEl.textContent = lockedText;
+      } else {
+        inputEl.readOnly = false;
+        inputEl.style.background = '';
+        inputEl.style.color = '';
+        inputEl.style.cursor = '';
+        labelEl.textContent = editableText;
+      }
+    }
+
     function fillProfileForm() {
       const p = state.profile || {};
       $('pFirstName').value = p.firstName || '';
       $('pLastName').value = p.lastName || '';
       $('pDob').value = p.dob || '';
-      $('pMobile').value = p.mobile || '';
-      $('pEmail').value = p.email || '';
+
+      const savedMobile = cleanPhone(p.mobile || '');
+      applyLockState(
+        $('pMobile'),
+        $('pMobileLabel'),
+        savedMobile,
+        'Mobile No. (Locked — Cannot Change)',
+        'Mobile No. * (Add Mobile — locks after saving)'
+      );
+
+      const savedEmail = (p.email || '').trim();
+      applyLockState(
+        $('pEmail'),
+        $('pEmailLabel'),
+        savedEmail,
+        'Email ID (Locked — Cannot Change)',
+        'Email ID (Add your Email — locks after saving)'
+      );
+
       $('pHerbalifeId').value = p.herbalifeId || '';
       $('pUplineCode').value = p.uplineCode || '';
-      $('pPassword').value = p.password || '';
       $('pCity').value = p.city || '';
       $('pState').value = p.state || '';
       $('pPinCode').value = p.pinCode || '';
@@ -125,22 +154,43 @@
 
     $('profileForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const newPin = $('pPassword').value.trim();
-      if (!isValidPin(newPin)) {
-        return alert('Password / PIN must be at least 4 characters.');
+      const existing = state.profile || {};
+
+      // Handle Mobile No. (lock if already saved, validate if newly entered)
+      const lockedMobile = cleanPhone(existing.mobile || '');
+      const enteredMobile = cleanPhone($('pMobile').value.trim());
+      let finalMobile = lockedMobile;
+
+      if (!lockedMobile) {
+        if (!isValidPhone(enteredMobile)) {
+          $('pMobile').focus();
+          return alert('Mobile number is mandatory. Please enter a valid mobile number.');
+        }
+        finalMobile = enteredMobile;
       }
 
-      const existing = state.profile || {};
+      // Handle Email ID (lock if already saved, validate if newly entered)
+      const lockedEmail = (existing.email || '').trim();
+      const enteredEmail = $('pEmail').value.trim();
+      let finalEmail = lockedEmail;
+
+      if (!lockedEmail && enteredEmail) {
+        if (!isValidEmail(enteredEmail)) {
+          $('pEmail').focus();
+          return alert('Please enter a valid Email ID.');
+        }
+        finalEmail = enteredEmail;
+      }
+
       state.profile = {
         ...existing,
         firstName: $('pFirstName').value.trim(),
         lastName: $('pLastName').value.trim(),
         dob: $('pDob').value.trim(),
-        mobile: existing.mobile || $('pMobile').value.trim(),
-        email: existing.email || $('pEmail').value.trim(),
+        mobile: finalMobile,
+        email: finalEmail,
         herbalifeId: $('pHerbalifeId').value.trim(),
         uplineCode: $('pUplineCode').value.trim(),
-        password: newPin,
         city: $('pCity').value.trim(),
         state: $('pState').value.trim(),
         pinCode: $('pPinCode').value.trim(),
@@ -152,6 +202,7 @@
       await save();
       $('saveProfileBtn').disabled = false;
 
+      fillProfileForm();
       $('profileMsg').style.color = '#153c2b';
       $('profileMsg').textContent = 'Profile updated & saved to cloud ✅';
     });
