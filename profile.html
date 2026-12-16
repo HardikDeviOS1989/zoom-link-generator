@@ -10,119 +10,155 @@
 </head>
 <body>
   <script type="module">
-    import {
-      state, $, KEYS, refreshBadges,
-      save, loadFromCloud, initShell
-    } from './app.js';
+    import { state, $, isValidPin, save, initShell } from './app.js';
+    import { fetchUserDataFromDb } from './db.js';
 
     const root = initShell('profile', 'Profile & Settings');
 
     root.innerHTML = `
       <div class="card">
-        <h2>User Profile</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <h2 style="margin:0;">My Profile Details</h2>
+          <button type="button" class="btn secondary" id="syncProfileBtn">🔄 Reload from Cloud</button>
+        </div>
+
         <form id="profileForm">
-          <div class="grid-2">
-            <div>
-              <label for="pFirst">First Name *</label>
-              <input id="pFirst" type="text" required placeholder="Hardik" />
-            </div>
-            <div>
-              <label for="pLast">Last Name *</label>
-              <input id="pLast" type="text" required placeholder="Nandha" />
-            </div>
-          </div>
           <div class="grid-3">
             <div>
-              <label for="pMobile">Mobile No. *</label>
-              <input id="pMobile" type="tel" required placeholder="919106677157" />
+              <label for="pFirstName">First Name *</label>
+              <input id="pFirstName" type="text" required />
             </div>
+            <div>
+              <label for="pLastName">Last Name *</label>
+              <input id="pLastName" type="text" required />
+            </div>
+            <div>
+              <label for="pDob">Date of Birth (DOB)</label>
+              <input id="pDob" type="date" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="pMobile">Mobile No. (Locked — Cannot Change)</label>
+              <input id="pMobile" type="tel" readonly style="background:#eef2ef; color:#4b5e53; cursor:not-allowed;" />
+            </div>
+            <div>
+              <label for="pEmail">Email ID (Locked — Cannot Change)</label>
+              <input id="pEmail" type="email" readonly style="background:#eef2ef; color:#4b5e53; cursor:not-allowed;" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label for="pHerbalifeId">Herbalife ID (Optional)</label>
+              <input id="pHerbalifeId" type="text" placeholder="e.g. W12345678" />
+            </div>
+            <div>
+              <label for="pUplineCode">Upline / Group Code (Optional)</label>
+              <input id="pUplineCode" type="text" placeholder="e.g. HD89" />
+            </div>
+            <div>
+              <label for="pPassword">Login Password / PIN *</label>
+              <input id="pPassword" type="text" required minlength="4" />
+            </div>
+          </div>
+
+          <div class="grid-3">
             <div>
               <label for="pCity">City *</label>
-              <input id="pCity" type="text" required placeholder="Ahmedabad" />
+              <input id="pCity" type="text" required />
             </div>
             <div>
-              <label for="pDob">DOB *</label>
-              <input id="pDob" type="date" required />
+              <label for="pState">State *</label>
+              <input id="pState" type="text" required />
+            </div>
+            <div>
+              <label for="pPinCode">Pin Code *</label>
+              <input id="pPinCode" type="text" required maxlength="6" />
             </div>
           </div>
+
           <div>
-            <label for="pCode">Upline Code (Required when marking Family Member)</label>
-            <input id="pCode" type="text" placeholder="e.g. JAV" />
+            <label for="pAddress">Full Address / Area</label>
+            <input id="pAddress" type="text" />
           </div>
+
+          <div class="checks" style="margin-top:10px;">
+            <label class="check-lbl"><input type="checkbox" id="pFamilyMode" /> Enable Family Mode (`UplineCode/Name/Coach`)</label>
+          </div>
+
+          <div id="profileMsg" class="sub" style="margin-top:8px;"></div>
+
           <div class="btn-row">
-            <button type="submit" class="btn primary">Save Profile</button>
-            <button type="button" class="btn danger" id="logoutBtn">Log Out</button>
+            <button type="submit" class="btn primary" id="saveProfileBtn">💾 Save Profile Changes</button>
           </div>
         </form>
-      </div>
-
-      <div class="card">
-        <h2>Link Settings</h2>
-        <label class="check-lbl" style="width:100%; justify-content:space-between;">
-          <span>Family Member Mode (ON: CODE/Name/User | OFF: NEW/Name/User)</span>
-          <input type="checkbox" id="setFamilyMode" />
-        </label>
-        <div class="btn-row">
-          <button type="button" class="btn primary" id="saveSettingsBtn">Save Settings</button>
-        </div>
       </div>
     `;
 
     function fillProfileForm() {
-      if (!state.profile) return;
-      $('pFirst').value = state.profile.firstName || '';
-      $('pLast').value = state.profile.lastName || '';
-      $('pMobile').value = state.profile.mobile || '';
-      $('pCity').value = state.profile.city || '';
-      $('pDob').value = state.profile.dob || '';
-      $('pCode').value = state.profile.uplineCode || '';
+      const p = state.profile || {};
+      $('pFirstName').value = p.firstName || '';
+      $('pLastName').value = p.lastName || '';
+      $('pDob').value = p.dob || '';
+      $('pMobile').value = p.mobile || '';
+      $('pEmail').value = p.email || '';
+      $('pHerbalifeId').value = p.herbalifeId || '';
+      $('pUplineCode').value = p.uplineCode || '';
+      $('pPassword').value = p.password || '';
+      $('pCity').value = p.city || '';
+      $('pState').value = p.state || '';
+      $('pPinCode').value = p.pinCode || '';
+      $('pAddress').value = p.address || '';
+      $('pFamilyMode').checked = state.settings?.familyMode !== false;
     }
 
-    function clearProfileForm() {
-      $('pFirst').value = '';
-      $('pLast').value = '';
-      $('pMobile').value = '';
-      $('pCity').value = '';
-      $('pDob').value = '';
-      $('pCode').value = '';
-    }
+    $('syncProfileBtn').addEventListener('click', async () => {
+      $('profileMsg').textContent = 'Syncing from cloud...';
+      await fetchUserDataFromDb(() => {
+        fillProfileForm();
+        $('profileMsg').style.color = '#153c2b';
+        $('profileMsg').textContent = 'Latest profile loaded from database ✅';
+      });
+    });
+
+    $('profileForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const newPin = $('pPassword').value.trim();
+      if (!isValidPin(newPin)) {
+        return alert('Password / PIN must be at least 4 characters.');
+      }
+
+      const existing = state.profile || {};
+      state.profile = {
+        ...existing,
+        firstName: $('pFirstName').value.trim(),
+        lastName: $('pLastName').value.trim(),
+        dob: $('pDob').value.trim(),
+        // Mobile and Email remain strictly locked to existing values
+        mobile: existing.mobile || $('pMobile').value.trim(),
+        email: existing.email || $('pEmail').value.trim(),
+        herbalifeId: $('pHerbalifeId').value.trim(),
+        uplineCode: $('pUplineCode').value.trim(),
+        password: newPin,
+        city: $('pCity').value.trim(),
+        state: $('pState').value.trim(),
+        pinCode: $('pPinCode').value.trim(),
+        address: $('pAddress').value.trim()
+      };
+      state.settings.familyMode = $('pFamilyMode').checked;
+
+      $('saveProfileBtn').disabled = true;
+      await save();
+      $('saveProfileBtn').disabled = false;
+
+      $('profileMsg').style.color = '#153c2b';
+      $('profileMsg').textContent = 'Profile updated & saved to cloud ✅';
+    });
 
     fillProfileForm();
-    $('setFamilyMode').checked = !!state.settings.familyMode;
-
-    $('profileForm').addEventListener('submit', e => {
-      e.preventDefault();
-      state.profile = {
-        firstName: $('pFirst').value.trim(),
-        lastName: $('pLast').value.trim(),
-        mobile: $('pMobile').value.trim(),
-        city: $('pCity').value.trim(),
-        dob: $('pDob').value,
-        uplineCode: $('pCode').value.trim()
-      };
-      save();
-      alert('Profile saved & synced to Firebase.');
-    });
-
-    $('logoutBtn').addEventListener('click', () => {
-      if (!confirm('Are you sure you want to log out of current profile?')) return;
-      state.profile = null;
-      localStorage.removeItem(KEYS.profile);
-      clearProfileForm();
-      refreshBadges();
-      alert('Logged out.');
-    });
-
-    $('saveSettingsBtn').addEventListener('click', () => {
-      state.settings.familyMode = $('setFamilyMode').checked;
-      save();
-      alert('Settings saved & synced to Firebase.');
-    });
-
-    loadFromCloud(() => {
-      fillProfileForm();
-      $('setFamilyMode').checked = !!state.settings.familyMode;
-    });
+    fetchUserDataFromDb(() => fillProfileForm());
   </script>
 </body>
 </html>
