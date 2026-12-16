@@ -1,3 +1,8 @@
+import {
+  FIREBASE_PROJECT_ID, toFirestoreValue, fromFirestoreValue,
+  getUserDocUrl, fetchUserDataFromDb, pushUserDataToDb
+} from './db.js';
+
 export const KEYS = {
   profile: 'wls_profile_v1',
   members: 'wls_members_v1',
@@ -12,8 +17,6 @@ export const DEFAULT_MSG = `🌿 JAV / JAGRUTI – JAYESH GROUP 🌿
 📲 Zoom Meeting Link:
 https://zoom.us/j/4455400500?pwd=RYUApHn0bg8jcKn20GLpJqfSr31s2a.1
 Meeting ID: 4455400500`;
-
-const FIREBASE_PROJECT_ID = 'wellness-link-studio';
 
 const savedSet = JSON.parse(localStorage.getItem(KEYS.settings) || 'null');
 
@@ -94,11 +97,6 @@ export function makeUname(member) {
     return [code, person, userFirst].filter(Boolean).join('/');
   }
 
-  /* D-1 day counter temporarily commented out:
-  const dayNum = Math.max(1, Number(member.dayCount || 1));
-  return ['NEW/D-' + dayNum, person, userFirst].filter(Boolean).join('/');
-  */
-
   return ['NEW', person, userFirst].filter(Boolean).join('/');
 }
 
@@ -121,24 +119,6 @@ export function makePersonalizedMsg(member) {
   return state.template.split(base).join(custom);
 }
 
-function getUserDocId() {
-  const p = state.profile;
-  if (p?.mobile) {
-    const cleaned = cleanPhone(p.mobile);
-    if (cleaned) {
-      const uid = 'user_' + cleaned;
-      localStorage.setItem(KEYS.activeUid, uid);
-      return uid;
-    }
-  }
-  const savedUid = localStorage.getItem(KEYS.activeUid);
-  if (savedUid) return savedUid;
-  if (p?.firstName) {
-    return 'user_' + p.firstName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
-  }
-  return 'default_workspace';
-}
-
 export function isLoggedIn() {
   const hasUid = !!localStorage.getItem(KEYS.activeUid);
   const hasProfile = !!(state.profile && (state.profile.mobile || state.profile.firstName));
@@ -153,43 +133,7 @@ export function logoutUser() {
   localStorage.removeItem(KEYS.members);
   localStorage.removeItem(KEYS.logs);
   localStorage.removeItem(KEYS.activeUid);
-  window.location.href = 'login.html';
-}
-
-function toFirestoreValue(val) {
-  if (val === null || val === undefined) return { nullValue: null };
-  if (typeof val === 'boolean') return { booleanValue: val };
-  if (typeof val === 'number') return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
-  if (typeof val === 'string') return { stringValue: val };
-  if (Array.isArray(val)) return { arrayValue: { values: val.map(toFirestoreValue) } };
-  if (typeof val === 'object') {
-    const fields = {};
-    for (const [k, v] of Object.entries(val)) {
-      if (v !== undefined) fields[k] = toFirestoreValue(v);
-    }
-    return { mapValue: { fields } };
-  }
-  return { stringValue: String(val) };
-}
-
-function fromFirestoreValue(fsVal) {
-  if (!fsVal || typeof fsVal !== 'object') return null;
-  if ('nullValue' in fsVal) return null;
-  if ('booleanValue' in fsVal) return fsVal.booleanValue;
-  if ('integerValue' in fsVal) return Number(fsVal.integerValue);
-  if ('doubleValue' in fsVal) return Number(fsVal.doubleValue);
-  if ('stringValue' in fsVal) return fsVal.stringValue;
-  if ('arrayValue' in fsVal) {
-    return (fsVal.arrayValue?.values || []).map(fromFirestoreValue);
-  }
-  if ('mapValue' in fsVal) {
-    const out = {};
-    for (const [k, v] of Object.entries(fsVal.mapValue?.fields || {})) {
-      out[k] = fromFirestoreValue(v);
-    }
-    return out;
-  }
-  return null;
+  window.location.replace('login.html');
 }
 
 export function setCloudBadge(text) {
@@ -218,73 +162,17 @@ export function saveLocalOnly() {
 }
 
 export async function syncToCloud() {
-  try {
-    setCloudBadge('Cloud: Saving...');
-    const docUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(getUserDocId())}`;
-    const payload = {
-      fields: {
-        profile: toFirestoreValue(state.profile),
-        members: toFirestoreValue(state.members),
-        template: toFirestoreValue(state.template),
-        logs: toFirestoreValue(state.logs.slice(0, 200)),
-        settings: toFirestoreValue(state.settings),
-        updatedAt: toFirestoreValue(new Date().toISOString())
-      }
-    };
-    const res = await fetch(docUrl, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    setCloudBadge('Cloud: Synced ✅');
-  } catch (err) {
-    console.warn('Firestore sync warning:', err);
-    setCloudBadge('Cloud: Local Saved');
-  }
+  await pushUserDataToDb();
 }
 
 export async function save() {
   saveLocalOnly();
   refreshBadges();
-  await syncToCloud();
+  await pushUserDataToDb();
 }
 
 export async function loadFromCloud(onDataUpdated) {
-  try {
-    setCloudBadge('Cloud: Checking...');
-    const docUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(getUserDocId())}`;
-    const res = await fetch(docUrl);
-    if (res.status === 404) {
-      setCloudBadge('Cloud: Ready ✅');
-      return;
-    }
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    const fields = data?.fields;
-    if (fields) {
-      const p = fromFirestoreValue(fields.profile);
-      const m = fromFirestoreValue(fields.members);
-      const t = fromFirestoreValue(fields.template);
-      const l = fromFirestoreValue(fields.logs);
-      const s = fromFirestoreValue(fields.settings);
-
-      if (p) state.profile = { ...p, mobile: cleanPhone(p.mobile || state.profile?.mobile) };
-      if (Array.isArray(m)) state.members = m;
-      if (typeof t === 'string') state.template = t;
-      if (Array.isArray(l)) state.logs = l;
-      if (s && typeof s === 'object') {
-        state.settings.familyMode = s.familyMode !== undefined ? !!s.familyMode : true;
-      }
-      saveLocalOnly();
-      refreshBadges();
-      if (typeof onDataUpdated === 'function') onDataUpdated();
-    }
-    setCloudBadge('Cloud: Ready ✅');
-  } catch (err) {
-    console.warn('Firestore load warning:', err);
-    setCloudBadge('Cloud: Local Ready');
-  }
+  await fetchUserDataFromDb(onDataUpdated);
 }
 
 export async function loginUser(mobileInput, passwordInput) {
@@ -369,7 +257,7 @@ export async function loginUser(mobileInput, passwordInput) {
     saveLocalOnly();
 
     if (needsMigrationToCanonical) {
-      await syncToCloud();
+      await pushUserDataToDb();
     }
 
     return { ok: true };
@@ -391,10 +279,9 @@ export async function registerNewUser(profileInput) {
 
   const cleanMob = cleanPhone(profileInput.mobile);
   const uid = 'user_' + cleanMob;
-  const docUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
 
   try {
-    const checkRes = await fetch(docUrl);
+    const checkRes = await fetch(getUserDocUrl(uid));
     if (checkRes.ok) {
       return { ok: false, error: 'This mobile number is already registered. Please use Login.' };
     }
@@ -428,7 +315,7 @@ export async function registerNewUser(profileInput) {
 
 export function initShell(activeKey, pageTitleText) {
   if (!isLoggedIn()) {
-    window.location.href = 'login.html';
+    window.location.replace('login.html');
     return document.createElement('div');
   }
 
@@ -446,6 +333,7 @@ export function initShell(activeKey, pageTitleText) {
             <a href="members.html" class="nav-link ${activeKey === 'members' ? 'active' : ''}">👥 <span class="hide-when-collapsed">Members &amp; Flags</span></a>
             <a href="profile.html" class="nav-link ${activeKey === 'profile' ? 'active' : ''}">👤 <span class="hide-when-collapsed">Profile &amp; Settings</span></a>
             <a href="logs.html" class="nav-link ${activeKey === 'logs' ? 'active' : ''}">🗂️ <span class="hide-when-collapsed">Sent Link Logs</span></a>
+            <button type="button" id="sidebarLogoutBtn" class="nav-link" style="width:100%; text-align:left; background:transparent; border:none; cursor:pointer; color:#ffd7d7; font:inherit;">🚪 <span class="hide-when-collapsed">Log Out</span></button>
           </nav>
         </div>
         <div class="sub hide-when-collapsed" id="sidebarSummary">Members: 0 | Sent: 0</div>
@@ -485,6 +373,18 @@ export function initShell(activeKey, pageTitleText) {
         </main>
       </div>
     </div>
+
+    <!-- Logout Confirmation Popup Modal -->
+    <div id="logoutModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; display:none; align-items:center; justify-content:center; padding:16px;">
+      <div class="card" style="max-width:380px; width:100%; text-align:center; box-shadow:0 12px 30px rgba(0,0,0,0.25);">
+        <h3 style="margin-top:0;">Confirm Log Out</h3>
+        <p style="margin:10px 0 18px;">Are you sure you want to logout?</p>
+        <div class="btn-row" style="justify-content:center; margin-top:0;">
+          <button type="button" class="btn danger" id="confirmLogoutYesBtn">Yes</button>
+          <button type="button" class="btn secondary" id="confirmLogoutNoBtn">No</button>
+        </div>
+      </div>
+    </div>
   `;
 
   $('menuBtn').addEventListener('click', () => {
@@ -501,6 +401,23 @@ export function initShell(activeKey, pageTitleText) {
   $('backdrop').addEventListener('click', () => {
     $('sidebar').classList.remove('mobile-open');
     $('backdrop').classList.remove('open');
+  });
+
+  const logoutModal = $('logoutModal');
+  $('sidebarLogoutBtn').addEventListener('click', () => {
+    $('sidebar').classList.remove('mobile-open');
+    $('backdrop').classList.remove('open');
+    logoutModal.classList.remove('hidden');
+    logoutModal.style.display = 'flex';
+  });
+
+  $('confirmLogoutNoBtn').addEventListener('click', () => {
+    logoutModal.classList.add('hidden');
+    logoutModal.style.display = 'none';
+  });
+
+  $('confirmLogoutYesBtn').addEventListener('click', () => {
+    logoutUser();
   });
 
   refreshBadges();
