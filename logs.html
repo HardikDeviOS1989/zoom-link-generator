@@ -10,9 +10,8 @@
 </head>
 <body>
   <script type="module">
-    import {
-      state, $, esc, save, loadFromCloud, initShell
-    } from './app.js';
+    import { state, $, esc, save, initShell } from './app.js';
+    import { fetchUserDataFromDb } from './db.js';
 
     const root = initShell('logs', 'Sent Link Logs');
 
@@ -20,7 +19,10 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <h2 style="margin:0;">Sent Links Log</h2>
-          <button type="button" class="btn danger" id="clearLogsBtn">Clear Logs</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn secondary" id="reloadLogsBtn">🔄 Reload from Cloud</button>
+            <button type="button" class="btn danger" id="clearLogsBtn">Clear Logs</button>
+          </div>
         </div>
         <div id="logsList" class="logs-list"></div>
       </div>
@@ -28,7 +30,7 @@
 
     function renderLogs() {
       const box = $('logsList');
-      if (!state.logs.length) {
+      if (!Array.isArray(state.logs) || !state.logs.length) {
         box.innerHTML = '<p class="sub">No sent links logged yet.</p>';
         return;
       }
@@ -43,14 +45,20 @@
       `).join('');
     }
 
-    $('clearLogsBtn').addEventListener('click', () => {
+    $('reloadLogsBtn').addEventListener('click', async () => {
+      await fetchUserDataFromDb(() => renderLogs());
+    });
+
+    $('clearLogsBtn').addEventListener('click', async () => {
+      if (!state.logs.length) return;
+      if (!confirm('Are you sure you want to clear all sent link logs?')) return;
       state.logs = [];
-      save();
+      await save();
       renderLogs();
     });
 
     renderLogs();
-    loadFromCloud(() => renderLogs());
+    fetchUserDataFromDb(() => renderLogs());
   </script>
 </body>
 </html>
