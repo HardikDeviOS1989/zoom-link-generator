@@ -75,12 +75,12 @@
 
         <div class="grid-2">
           <div>
-            <label for="sHerbalifeId">Herbalife ID *</label>
-            <input id="sHerbalifeId" type="text" required placeholder="e.g. W12345678" />
+            <label for="sHerbalifeId">Herbalife ID (Optional)</label>
+            <input id="sHerbalifeId" type="text" placeholder="e.g. W12345678" />
           </div>
           <div>
-            <label for="sUplineCode">Upline / Group Code *</label>
-            <input id="sUplineCode" type="text" required placeholder="e.g. HD89" />
+            <label for="sUplineCode">Upline / Group Code (Optional)</label>
+            <input id="sUplineCode" type="text" placeholder="e.g. HD89" />
           </div>
         </div>
 
@@ -116,7 +116,7 @@
     import { $, loginUser, registerNewUser, isLoggedIn } from './app.js';
 
     if (isLoggedIn()) {
-      window.location.href = 'queue.html';
+      window.location.replace('queue.html');
     }
 
     $('tabLoginBtn').addEventListener('click', () => {
@@ -151,7 +151,7 @@
       }
       $('loginStatus').style.color = '#153c2b';
       $('loginStatus').textContent = 'Login successful! Opening studio...';
-      window.location.href = 'queue.html';
+      window.location.replace('queue.html');
     });
 
     $('signupForm').addEventListener('submit', async e => {
@@ -185,7 +185,7 @@
       }
       $('signupStatus').style.color = '#153c2b';
       $('signupStatus').textContent = 'Account created! Redirecting...';
-      window.location.href = 'queue.html';
+      window.location.replace('queue.html');
     });
   </script>
 </body>
