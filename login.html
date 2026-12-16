@@ -26,12 +26,12 @@
         <h2>Welcome Back — Login</h2>
         <div class="grid-2">
           <div>
-            <label for="loginMobile">Registered Mobile No. *</label>
+            <label for="loginMobile">Mobile No. (Mandatory) *</label>
             <input id="loginMobile" type="tel" required placeholder="e.g. 9106677157" />
           </div>
           <div>
             <label for="loginPassword">Password / 4-6 Digit PIN *</label>
-            <input id="loginPassword" type="password" required placeholder="Enter your password or PIN" />
+            <input id="loginPassword" type="password" required minlength="4" placeholder="Enter your password or PIN" />
           </div>
         </div>
         <div id="loginStatus" class="sub" style="margin-top:8px;"></div>
@@ -53,19 +53,19 @@
             <input id="sLastName" type="text" required placeholder="Nandha" />
           </div>
           <div>
-            <label for="sMobile">WhatsApp Mobile No. *</label>
+            <label for="sMobile">Mobile No. (Mandatory) *</label>
             <input id="sMobile" type="tel" required placeholder="9106677157" />
           </div>
         </div>
 
         <div class="grid-3">
           <div>
-            <label for="sPassword">Create Password / PIN *</label>
-            <input id="sPassword" type="password" required placeholder="Min 4 characters" minlength="4" />
+            <label for="sEmail">Email ID *</label>
+            <input id="sEmail" type="email" required placeholder="name@example.com" />
           </div>
           <div>
-            <label for="sEmail">Email ID</label>
-            <input id="sEmail" type="email" placeholder="name@example.com" />
+            <label for="sPassword">Create Password / PIN *</label>
+            <input id="sPassword" type="password" required placeholder="Min 4 characters" minlength="4" />
           </div>
           <div>
             <label for="sDob">Date of Birth (DOB)</label>
@@ -137,6 +137,7 @@
       e.preventDefault();
       const mobile = $('loginMobile').value.trim();
       const password = $('loginPassword').value.trim();
+      $('loginStatus').style.color = '';
       $('loginStatus').textContent = 'Checking account & loading your data...';
       $('loginSubmitBtn').disabled = true;
 
@@ -159,8 +160,8 @@
         firstName: $('sFirstName').value.trim(),
         lastName: $('sLastName').value.trim(),
         mobile: $('sMobile').value.trim(),
-        password: $('sPassword').value.trim(),
         email: $('sEmail').value.trim(),
+        password: $('sPassword').value.trim(),
         dob: $('sDob').value,
         herbalifeId: $('sHerbalifeId').value.trim(),
         uplineCode: $('sUplineCode').value.trim(),
@@ -170,6 +171,7 @@
         address: $('sAddress').value.trim()
       };
 
+      $('signupStatus').style.color = '';
       $('signupStatus').textContent = 'Creating your account in cloud...';
       $('signupSubmitBtn').disabled = true;
 
