@@ -63,7 +63,7 @@ export async function fetchUserDataFromDb(onLoaded) {
     setCloudBadge('Cloud: Loading...');
     const primaryId = getCanonicalDocId();
     const last10 = cleanPhone(state.profile?.mobile || '').slice(-10);
-    const candidates = Array.from(new Set([
+    const candidateIds = Array.from(new Set([
       primaryId,
       ...(last10 ? ['user_0' + last10, 'user_' + last10] : [])
     ]));
@@ -75,40 +75,64 @@ export async function fetchUserDataFromDb(onLoaded) {
     let mergedSettings = { ...state.settings };
     let needsBackfill = false;
 
-    for (const cid of candidates) {
-      const res = await fetch(getUserDocUrl(cid));
-      if (!res.ok) continue;
+    // Fetch existing docs cleanly via :runQuery (avoids 404 console noise for missing candidate IDs)
+    const queryUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents:runQuery`;
+    const docPaths = candidateIds.map(
+      cid => `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${cid}`
+    );
 
-      const data = await res.json();
-      const fields = data?.fields;
-      if (!fields) continue;
+    const qRes = await fetch(queryUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'users' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: '__name__' },
+              op: 'IN',
+              value: { arrayValue: { values: docPaths.map(p => ({ referenceValue: p })) } }
+            }
+          }
+        }
+      })
+    });
 
-      const p = fromFirestoreValue(fields.profile);
-      const m = fromFirestoreValue(fields.members);
-      const t = fromFirestoreValue(fields.template);
-      const l = fromFirestoreValue(fields.logs);
-      const s = fromFirestoreValue(fields.settings);
+    if (qRes.ok) {
+      const rows = await qRes.json();
+      for (const row of rows) {
+        const doc = row?.document;
+        if (!doc?.fields) continue;
+        const cid = doc.name.split('/').pop();
+        const fields = doc.fields;
 
-      if (p) {
-        mergedProfile = {
-          ...(mergedProfile || {}),
-          ...p,
-          mobile: cleanPhone(p.mobile || mergedProfile?.mobile)
-        };
-      }
-      if (Array.isArray(m) && m.length > 0 && (cid === primaryId || mergedMembers.length === 0)) {
-        mergedMembers = m;
-        if (cid !== primaryId) needsBackfill = true;
-      }
-      if (typeof t === 'string' && t.trim()) {
-        mergedTemplate = t;
-      }
-      if (Array.isArray(l) && l.length > 0 && (cid === primaryId || mergedLogs.length === 0)) {
-        mergedLogs = l;
-        if (cid !== primaryId) needsBackfill = true;
-      }
-      if (s && typeof s === 'object' && s.familyMode !== undefined) {
-        mergedSettings.familyMode = !!s.familyMode;
+        const p = fromFirestoreValue(fields.profile);
+        const m = fromFirestoreValue(fields.members);
+        const t = fromFirestoreValue(fields.template);
+        const l = fromFirestoreValue(fields.logs);
+        const s = fromFirestoreValue(fields.settings);
+
+        if (p) {
+          mergedProfile = {
+            ...(mergedProfile || {}),
+            ...p,
+            mobile: cleanPhone(p.mobile || mergedProfile?.mobile)
+          };
+        }
+        if (Array.isArray(m) && m.length > 0 && (cid === primaryId || mergedMembers.length === 0)) {
+          mergedMembers = m;
+          if (cid !== primaryId) needsBackfill = true;
+        }
+        if (typeof t === 'string' && t.trim()) {
+          mergedTemplate = t;
+        }
+        if (Array.isArray(l) && l.length > 0 && (cid === primaryId || mergedLogs.length === 0)) {
+          mergedLogs = l;
+          if (cid !== primaryId) needsBackfill = true;
+        }
+        if (s && typeof s === 'object' && s.familyMode !== undefined) {
+          mergedSettings.familyMode = !!s.familyMode;
+        }
       }
     }
 
@@ -135,7 +159,6 @@ export async function fetchUserDataFromDb(onLoaded) {
     return { ok: false, members: state.members };
   }
 }
-
 export async function pushUserDataToDb() {
   try {
     setCloudBadge('Cloud: Saving...');
