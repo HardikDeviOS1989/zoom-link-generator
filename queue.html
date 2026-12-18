@@ -68,6 +68,10 @@
 
     $('templateInput').value = state.template;
 
+    function getActiveSelectedMembers() {
+      return state.members.filter(m => m.sendEnabled !== false && m.selected);
+    }
+
     function getMemberDisplayName(m) {
       const fn = (m.firstName || '').trim();
       const ln = (m.lastName || '').trim();
@@ -76,7 +80,7 @@
     }
 
     function recordSend(member) {
-      if (!member) return;
+      if (!member || member.sendEnabled === false) return;
       const d = todayStr();
       const fullName = getMemberDisplayName(member);
       member.lastSentDate = d;
@@ -123,7 +127,7 @@
     });
 
     function renderQueueItem() {
-      const member = state.members.find(m => m.id === queueIds[queueIdx]);
+      const member = state.members.find(m => m.id === queueIds[queueIdx] && m.sendEnabled !== false);
       if (!member) return $('queueBox').classList.add('hidden');
       const msg = makePersonalizedMsg(member);
       if (!msg) return alert('Paste a valid zoom.us link first.');
@@ -144,7 +148,7 @@
     function advanceLoop(shouldLog) {
       if (isSinglePreview) return;
       if (shouldLog) {
-        const member = state.members.find(m => m.id === queueIds[queueIdx]);
+        const member = state.members.find(m => m.id === queueIds[queueIdx] && m.sendEnabled !== false);
         recordSend(member);
         save();
       }
@@ -153,13 +157,13 @@
         renderQueueItem();
       } else {
         $('queueBox').classList.add('hidden');
-        alert('All selected members completed!');
+        alert('All active selected members completed!');
       }
     }
 
     $('startLoopBtn').addEventListener('click', () => {
-      const selected = state.members.filter(m => m.selected);
-      if (!selected.length) return alert('Select at least one member in Members & Flags.');
+      const selected = getActiveSelectedMembers();
+      if (!selected.length) return alert('Select at least one active (Send: ON) member in Members & Flags.');
       if (!extractZoomUrl(state.template)) return alert('Paste a valid zoom.us link first.');
       queueIds = selected.map(m => m.id);
       queueIdx = 0;
@@ -185,7 +189,7 @@
     }
 
     function renderBatchList(selected) {
-      $('batchTitle').textContent = `Batch Queue (${selected.length} Members)`;
+      $('batchTitle').textContent = `Batch Queue (${selected.length} Active Members)`;
       $('batchStatus').textContent = 'Click "Auto-Open All" or tap individual Send buttons below.';
       $('batchList').innerHTML = selected.map((m, i) => {
         const phone = cleanPhone(m.mobile);
@@ -210,7 +214,7 @@
       document.querySelectorAll('.batch-wa-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.id;
-          const member = state.members.find(x => x.id === id);
+          const member = state.members.find(x => x.id === id && x.sendEnabled !== false);
           if (member && !btn.dataset.sent) {
             btn.dataset.sent = '1';
             btn.textContent = 'Sent ✔';
@@ -223,8 +227,8 @@
 
     $('startBatchBtn').addEventListener('click', () => {
       stopBatchTimer();
-      const selected = state.members.filter(m => m.selected);
-      if (!selected.length) return alert('Select at least one member in Members & Flags.');
+      const selected = getActiveSelectedMembers();
+      if (!selected.length) return alert('Select at least one active (Send: ON) member in Members & Flags.');
       if (!extractZoomUrl(state.template)) return alert('Paste a valid zoom.us link first.');
       $('queueBox').classList.add('hidden');
       $('batchBox').classList.remove('hidden');
@@ -255,11 +259,11 @@
     });
 
     $('markAllSentBtn').addEventListener('click', () => {
-      const selected = state.members.filter(m => m.selected);
+      const selected = getActiveSelectedMembers();
       if (!selected.length) return;
       selected.forEach(m => recordSend(m));
       save();
-      $('batchStatus').textContent = `All ${selected.length} members marked as Sent & logged!`;
+      $('batchStatus').textContent = `All ${selected.length} active members marked as Sent & logged!`;
     });
 
     $('closeBatchBtn').addEventListener('click', () => {
