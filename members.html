@@ -8,56 +8,41 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="icon" href="data:," />
   <style>
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 42px;
-      height: 24px;
-      vertical-align: middle;
-    }
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background-color: #c7cdc9;
-      transition: 0.2s;
-      border-radius: 24px;
-    }
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background-color: #fff;
-      transition: 0.2s;
-      border-radius: 50%;
-    }
-    .switch input:checked + .slider {
-      background-color: #1e7e4f;
-    }
-    .switch input:checked + .slider:before {
-      transform: translateX(18px);
-    }
-    .member-card.is-off {
-      opacity: 0.72;
-      background: #f6f7f6;
-    }
+    .switch { position: relative; display: inline-block; width: 42px; height: 24px; vertical-align: middle; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background-color: #c7cdc9; transition: 0.2s; border-radius: 24px; }
+    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: #fff; transition: 0.2s; border-radius: 50%; }
+    .switch input:checked + .slider { background-color: #1e7e4f; }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+    .member-card.is-off { opacity: 0.72; background: #f6f7f6; }
   </style>
 </head>
 <body>
+  <div id="bootError" style="display:none; max-width:680px; margin:24px auto; padding:16px; border:1px solid #d97777; background:#fff5f5; color:#7f1d1d; border-radius:10px; font-family:system-ui,sans-serif;"></div>
+
   <script type="module">
+    const showBootError = (msg) => {
+      const el = document.getElementById('bootError');
+      if (!el) return;
+      el.style.display = 'block';
+      el.innerHTML = `<strong>Members Page Error:</strong><br><pre style="white-space:pre-wrap; margin:8px 0 0;">${String(msg)}</pre>`;
+    };
+
+    window.addEventListener('error', (e) => showBootError(e.error?.stack || e.message || e));
+    window.addEventListener('unhandledrejection', (e) => showBootError(e.reason?.stack || e.reason || e));
+
     import {
       state, $, todayStr, esc, cleanPhone, isValidPhone,
       makeUname, save, initShell
     } from './app.js';
-    import { fetchUserDataFromDb } from './db.js';
+
+    let fetchUserDataFromDb = null;
+    try {
+      const dbMod = await import('./db.js');
+      fetchUserDataFromDb = dbMod.fetchUserDataFromDb;
+    } catch (e) {
+      console.warn('db.js fallback:', e);
+    }
 
     const root = initShell('members', 'Members & Flags');
 
@@ -73,13 +58,13 @@
 
         <div id="iosPasteBox" class="hidden" style="background:#f3f7f4; border:1px solid #cfe3d6; padding:10px; border-radius:8px; margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-            <label for="quickPasteContact" style="margin:0;"><strong>iPhone / Quick Contact Fill</strong> (Share Contact → Copy &amp; Paste here)</label>
+            <label for="quickPasteContact" style="margin:0;"><strong>iPhone / Quick Contact Fill</strong></label>
             <label class="btn secondary" style="padding:4px 10px; font-size:12px; cursor:pointer; margin:0;">
               📂 Upload .vcf
               <input type="file" id="vcfFileInput" accept=".vcf,text/vcard" style="display:none;" />
             </label>
           </div>
-          <textarea id="quickPasteContact" rows="2" placeholder="Paste contact here (e.g. Ramesh Patel +91 98765 43210 or vCard) — it will only fill the form below so you can edit & save."></textarea>
+          <textarea id="quickPasteContact" rows="2" placeholder="Paste contact here..."></textarea>
         </div>
 
         <form id="memberForm">
@@ -142,122 +127,27 @@
       </div>
     `;
 
-    function fillFormFromRawText(raw) {
-      const text = String(raw || '').trim();
-      if (!text) return;
-
-      const nMatch = text.match(/^N(?:;[^:]*)?:([^;\r\n]*);([^;\r\n]*)/im);
-      const fnMatch = text.match(/^FN(?:;[^:]*)?:([^\r\n]+)/im);
-      const telLineMatch = text.match(/^TEL(?:;[^:]*)?:([^\r\n]+)/im);
-      const telAnyMatch = text.match(/\+?\d[\d\s\-()]{6,}\d/);
-
-      let firstName = '';
-      let lastName = '';
-
-      if (nMatch && (nMatch[1] || nMatch[2])) {
-        lastName = (nMatch[1] || '').trim();
-        firstName = (nMatch[2] || '').trim();
-      } else if (fnMatch && fnMatch[1]) {
-        const parts = fnMatch[1].trim().split(/\s+/).filter(Boolean);
-        firstName = parts[0] || '';
-        lastName = parts.slice(1).join(' ');
-      } else {
-        let cleanText = text
-          .replace(/BEGIN:VCARD|END:VCARD|VERSION:[^\r\n]*|FN:[^\r\n]*|TEL[^\r\n]*/gi, ' ');
-        if (telAnyMatch) {
-          cleanText = cleanText.replace(telAnyMatch[0], ' ');
-        }
-        cleanText = cleanText.replace(/[^a-zA-Z\s]/g, ' ').trim();
-        const parts = cleanText.split(/\s+/).filter(Boolean);
-        firstName = parts[0] || '';
-        lastName = parts.slice(1).join(' ');
-      }
-
-      const rawPhone = telLineMatch ? telLineMatch[1] : (telAnyMatch ? telAnyMatch[0] : '');
-      const phone = cleanPhone(rawPhone);
-
-      if (firstName) $('mFirstName').value = firstName;
-      if (lastName) $('mLastName').value = lastName;
-      if (phone) $('mMobile').value = phone;
-    }
-
-    $('toggleIosPasteBtn').addEventListener('click', () => {$('iosPasteBox').classList.toggle('hidden');
-      if (!$('iosPasteBox').classList.contains('hidden')) {$('quickPasteContact').focus();
-      }
-    });
-
-    $('quickPasteContact').addEventListener('input', e => {
-      fillFormFromRawText(e.target.value);
-    });
-
-    $('vcfFileInput').addEventListener('change', e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        fillFormFromRawText(reader.result);
-        $('mFirstName').focus();
-      };
-      reader.readAsText(file);
-    });
-
-    $('pickContactBtn').addEventListener('click', async () => {
-      const supported = ('contacts' in navigator && 'select' in navigator.contacts);
-      if (!supported) {
-        $('iosPasteBox').classList.remove('hidden');$('quickPasteContact').focus();
-        alert('iPhone / Safari ma direct contact popup Apple block kare che. Upar khulela box ma iPhone Contacts mathi "Share Contact → Copy" kari paste karo (athva .vcf upload karo) — form automatic fill thai jashe.');
-        return;
-      }
-      try {
-        const contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false });
-        if (!contacts || !contacts.length) return;
-
-        const c = contacts[0];
-        const rawName = (c.name?.[0] || '').trim();
-        const parts = rawName.split(/\s+/).filter(Boolean);
-        $('mFirstName').value = parts[0] || '';
-        $('mLastName').value = parts.slice(1).join(' ') \vert{}\vert{} '';$('mMobile').value = cleanPhone(c.tel?.[0] || '');
-        $('mFirstName').focus();
-      } catch (err) {
-        if (err?.name !== 'AbortError') {
-          $('iosPasteBox').classList.remove('hidden');$('quickPasteContact').focus();
-        }
-      }
-    });
-
     function getMemberDisplayName(m) {
-      const fn = (m.firstName || '').trim();
-      const ln = (m.lastName || '').trim();
-      const combined = [fn, ln].filter(Boolean).join(' ');
-      return combined || (m.name || '').trim();
+      return [m.firstName, m.lastName].map(x => (x || '').trim()).filter(Boolean).join(' ') || (m.name || '').trim();
     }
 
     function splitNameParts(m) {
       if (m.firstName || m.lastName) {
-        return {
-          firstName: (m.firstName || '').trim(),
-          lastName: (m.lastName || '').trim()
-        };
+        return { firstName: (m.firstName || '').trim(), lastName: (m.lastName || '').trim() };
       }
       const parts = (m.name || '').trim().split(/\s+/).filter(Boolean);
-      return {
-        firstName: parts[0] || '',
-        lastName: parts.slice(1).join(' ')
-      };
+      return { firstName: parts[0] || '', lastName: parts.slice(1).join(' ') };
     }
 
     function toggleCoachField() {
       const isCoach = $('mCoach').checked;
-      $('coachIdWrap').classList.toggle('hidden', !isCoach);$('mHerbalifeId').required = isCoach;
+      $('coachIdWrap').classList.toggle('hidden', !isCoach);
+      $('mHerbalifeId').required = isCoach;
       if (!isCoach) $('mHerbalifeId').value = '';
     }
 
     $('mCoach').addEventListener('change', toggleCoachField);
-
-    $('mCloseFlag').addEventListener('change', () => {
-      $('closeDateWrap').classList.toggle('hidden', !$('mCloseFlag').checked);
-    });
-
+    $('mCloseFlag').addEventListener('change', () => $('closeDateWrap').classList.toggle('hidden', !$('mCloseFlag').checked));
     $('mFamily').addEventListener('change', () => {
       if ($('mFamily').checked && !state.profile?.uplineCode?.trim()) {
         alert('Add Upline Code in Profile & Settings first.');
@@ -265,13 +155,54 @@
       }
     });
 
+    function fillFormFromRawText(raw) {
+      const text = String(raw || '').trim();
+      if (!text) return;
+      const telMatch = text.match(/\+?\d[\d\s\-()]{6,}\d/);
+      const phone = cleanPhone(telMatch ? telMatch[0] : '');
+      const cleanName = text.replace(telMatch ? telMatch[0] : '', ' ').replace(/[^a-zA-Z\s]/g, ' ').trim();
+      const parts = cleanName.split(/\s+/).filter(Boolean);
+      if (parts[0]) $('mFirstName').value = parts[0];
+      if (parts.slice(1).join(' ')) $('mLastName').value = parts.slice(1).join(' ');
+      if (phone) $('mMobile').value = phone;
+    }
+
+    $('toggleIosPasteBtn').addEventListener('click', () => {
+      $('iosPasteBox').classList.toggle('hidden');
+      if (!$('iosPasteBox').classList.contains('hidden')) $('quickPasteContact').focus();
+    });
+    $('quickPasteContact').addEventListener('input', e => fillFormFromRawText(e.target.value));
+    $('vcfFileInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => { fillFormFromRawText(r.result); $('mFirstName').focus(); };
+      r.readAsText(file);
+    });
+    $('pickContactBtn').addEventListener('click', async () => {
+      if (!('contacts' in navigator && 'select' in navigator.contacts)) {
+        $('iosPasteBox').classList.remove('hidden');
+        $('quickPasteContact').focus();
+        return;
+      }
+      try {
+        const contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+        if (!contacts?.length) return;
+        const parts = (contacts[0].name?.[0] || '').trim().split(/\s+/).filter(Boolean);
+        $('mFirstName').value = parts[0] || '';
+        $('mLastName').value = parts.slice(1).join(' ') || '';
+        $('mMobile').value = cleanPhone(contacts[0].tel?.[0] || '');
+      } catch {}
+    });
+
     function renderMembers() {
       const box = $('memberList');
-      if (!state.members.length) {
+      const list = Array.isArray(state.members) ? state.members : [];
+      if (!list.length) {
         box.innerHTML = '<p class="sub">No members loaded yet. Add a member above or click "Reload from Database".</p>';
         return;
       }
-      box.innerHTML = state.members.map(m => {
+      box.innerHTML = list.map(m => {
         const sends = Number(m.sendCount || 0);
         const isEnabled = m.sendEnabled !== false;
         const canClose = !m.familyMember && !m.isCoach && sends >= 3;
@@ -314,10 +245,7 @@
       document.querySelectorAll('.sel-cb').forEach(cb => {
         cb.addEventListener('change', () => {
           const item = state.members.find(x => x.id === cb.dataset.id);
-          if (item && item.sendEnabled !== false) {
-            item.selected = cb.checked;
-            save();
-          }
+          if (item && item.sendEnabled !== false) { item.selected = cb.checked; save(); }
         });
       });
 
@@ -333,14 +261,14 @@
       });
     }
 
-    window.setCloseDate = function(id) {
+    window.setCloseDate = (id) => {
       const m = state.members.find(x => x.id === id);
       if (!m || m.familyMember || m.isCoach || Number(m.sendCount || 0) < 3) return;
       const val = prompt('Enter Closing Date (YYYY-MM-DD):', m.closingDate || todayStr());
       if (val && val.trim()) { m.closingDate = val.trim(); save(); renderMembers(); }
     };
 
-    window.editM = function(id) {
+    window.editM = (id) => {
       const m = state.members.find(x => x.id === id);
       if (!m) return;
       const parts = splitNameParts(m);
@@ -348,18 +276,21 @@
       $('mFirstName').value = parts.firstName;
       $('mLastName').value = parts.lastName;
       $('mMobile').value = m.mobile;
-      $('mVp').value = m.vp \vert{}\vert{} '';$('mSendEnabled').checked = m.sendEnabled !== false;
+      $('mVp').value = m.vp || '';
+      $('mSendEnabled').checked = m.sendEnabled !== false;
       $('mFamily').checked = !!m.familyMember;
       $('mCoach').checked = !!m.isCoach;
       toggleCoachField();
-      $('mHerbalifeId').value = m.herbalifeId \vert{}\vert{} '';$('mNasto').checked = !!m.nastoStart;
+      $('mHerbalifeId').value = m.herbalifeId || '';
+      $('mNasto').checked = !!m.nastoStart;
       $('mCloseFlag').checked = !!m.closingDate;
       $('mCloseDate').value = m.closingDate || '';
-      $('closeDateWrap').classList.toggle('hidden', !m.closingDate);$('cancelEditBtn').classList.remove('hidden');
+      $('closeDateWrap').classList.toggle('hidden', !m.closingDate);
+      $('cancelEditBtn').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    window.delM = function(id) {
+    window.delM = (id) => {
       state.members = state.members.filter(x => x.id !== id);
       save();
       renderMembers();
@@ -367,10 +298,12 @@
 
     function resetMForm() {
       $('memberForm').reset();
-      $('editId').value = '';$('mSendEnabled').checked = true;
+      $('editId').value = '';
+      $('mSendEnabled').checked = true;
       $('quickPasteContact').value = '';
       toggleCoachField();
-      $('closeDateWrap').classList.add('hidden');$('cancelEditBtn').classList.add('hidden');
+      $('closeDateWrap').classList.add('hidden');
+      $('cancelEditBtn').classList.add('hidden');
     }
 
     $('cancelEditBtn').addEventListener('click', resetMForm);
@@ -379,30 +312,19 @@
       e.preventDefault();
       const firstName = $('mFirstName').value.trim();
       const lastName = $('mLastName').value.trim();
-      const fullName = [firstName, lastName].filter(Boolean).join(' ');
       const normalizedMobile = cleanPhone($('mMobile').value);
       const sendEnabled = $('mSendEnabled').checked;
       const isFam = $('mFamily').checked;
       const isCoach = $('mCoach').checked;
       const herbalifeId = $('mHerbalifeId').value.trim();
 
-      if (!isValidPhone(normalizedMobile)) {
-        $('mMobile').focus();
-        return alert('Please enter a valid mobile number.');
-      }
-      if (isFam && !state.profile?.uplineCode?.trim()) {
-        return alert('Add Upline Code in Profile & Settings first.');
-      }
-      if (isCoach && !herbalifeId) {
-        $('mHerbalifeId').focus();
-        return alert('Herbalife ID is mandatory when Coach is selected.');
-      }
+      if (!isValidPhone(normalizedMobile)) return alert('Please enter a valid mobile number.');
+      if (isFam && !state.profile?.uplineCode?.trim()) return alert('Add Upline Code in Profile & Settings first.');
+      if (isCoach && !herbalifeId) return alert('Herbalife ID is mandatory when Coach is selected.');
 
       const editingId = $('editId').value;
       const duplicate = state.members.find(x => cleanPhone(x.mobile) === normalizedMobile && x.id !== editingId);
-      if (duplicate) {
-        return alert(`Member "${getMemberDisplayName(duplicate)}" is already added with this mobile number.`);
-      }
+      if (duplicate) return alert(`Member "${getMemberDisplayName(duplicate)}" is already added with this mobile number.`);
 
       const id = editingId || String(Date.now());
       const prev = state.members.find(x => x.id === id);
@@ -410,7 +332,7 @@
         id,
         firstName,
         lastName,
-        name: fullName,
+        name: [firstName, lastName].filter(Boolean).join(' '),
         mobile: normalizedMobile,
         vp: $('mVp').value.trim(),
         sendEnabled,
@@ -430,10 +352,26 @@
       $('saveMemberBtn').disabled = true;
       await save();
       $('saveMemberBtn').disabled = false;
-
       resetMForm();
       renderMembers();
     });
 
     $('reloadDbMembersBtn').addEventListener('click', async () => {
-      await fetchUserDataFrom
+      if (typeof fetchUserDataFromDb === 'function') await fetchUserDataFromDb(() => renderMembers());
+    });
+
+    $('toggleSelectBtn').addEventListener('click', () => {
+      const activeMembers = state.members.filter(m => m.sendEnabled !== false);
+      const allActiveSelected = activeMembers.length > 0 && activeMembers.every(m => m.selected);
+      state.members.forEach(m => { m.selected = m.sendEnabled === false ? false : !allActiveSelected; });
+      save();
+      renderMembers();
+    });
+
+    renderMembers();
+    if (typeof fetchUserDataFromDb === 'function') {
+      fetchUserDataFromDb(() => renderMembers());
+    }
+  </script>
+</body>
+</html>
