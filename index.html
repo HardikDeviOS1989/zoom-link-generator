@@ -3,11 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#153c2b" />
   <title>Wellness Link Studio</title>
   <link rel="icon" href="data:," />
-  <script>
-    location.replace('queue.html');
-  </script>
 </head>
-<body></body>
+<body style="font-family:system-ui,sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; background:#f3f7f4; color:#153c2b;">
+  <div>Loading Wellness Link Studio...</div>
+
+  <script type="module">
+    import { isLoggedIn } from './app.js';
+
+    if (isLoggedIn()) {
+      window.location.replace('queue.html');
+    } else {
+      window.location.replace('login.html');
+    }
+  </script>
+</body>
 </html>
