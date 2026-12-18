@@ -7,6 +7,49 @@
   <title>Members &amp; Flags - Wellness Link Studio</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="icon" href="data:," />
+  <style>
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+      vertical-align: middle;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #c7cdc9;
+      transition: 0.2s;
+      border-radius: 24px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+    .switch input:checked + .slider {
+      background-color: #1e7e4f;
+    }
+    .switch input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+    .member-card.is-off {
+      opacity: 0.72;
+      background: #f6f7f6;
+    }
+  </style>
 </head>
 <body>
   <script type="module">
@@ -68,6 +111,7 @@
           </div>
 
           <div class="checks">
+            <label class="check-lbl"><input type="checkbox" id="mSendEnabled" checked /> Send Link Active (ON)</label>
             <label class="check-lbl"><input type="checkbox" id="mFamily" /> Family Member</label>
             <label class="check-lbl"><input type="checkbox" id="mCoach" /> Coach</label>
             <label class="check-lbl"><input type="checkbox" id="mNasto" /> Nasto Start</label>
@@ -91,7 +135,7 @@
           <h2 style="margin:0;">Members List</h2>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn secondary" id="reloadDbMembersBtn">🔄 Reload from Database</button>
-            <button type="button" class="btn secondary" id="toggleSelectBtn">Select / Deselect All</button>
+            <button type="button" class="btn secondary" id="toggleSelectBtn">Select / Deselect Active</button>
           </div>
         </div>
         <div id="memberList" class="member-list"></div>
@@ -137,10 +181,8 @@
       if (phone) $('mMobile').value = phone;
     }
 
-    $('toggleIosPasteBtn').addEventListener('click', () => {
-      $('iosPasteBox').classList.toggle('hidden');
-      if (!$('iosPasteBox').classList.contains('hidden')) {
-        $('quickPasteContact').focus();
+    $('toggleIosPasteBtn').addEventListener('click', () => {$('iosPasteBox').classList.toggle('hidden');
+      if (!$('iosPasteBox').classList.contains('hidden')) {$('quickPasteContact').focus();
       }
     });
 
@@ -162,8 +204,7 @@
     $('pickContactBtn').addEventListener('click', async () => {
       const supported = ('contacts' in navigator && 'select' in navigator.contacts);
       if (!supported) {
-        $('iosPasteBox').classList.remove('hidden');
-        $('quickPasteContact').focus();
+        $('iosPasteBox').classList.remove('hidden');$('quickPasteContact').focus();
         alert('iPhone / Safari ma direct contact popup Apple block kare che. Upar khulela box ma iPhone Contacts mathi "Share Contact → Copy" kari paste karo (athva .vcf upload karo) — form automatic fill thai jashe.');
         return;
       }
@@ -175,13 +216,11 @@
         const rawName = (c.name?.[0] || '').trim();
         const parts = rawName.split(/\s+/).filter(Boolean);
         $('mFirstName').value = parts[0] || '';
-        $('mLastName').value = parts.slice(1).join(' ') || '';
-        $('mMobile').value = cleanPhone(c.tel?.[0] || '');
+        $('mLastName').value = parts.slice(1).join(' ') \vert{}\vert{} '';$('mMobile').value = cleanPhone(c.tel?.[0] || '');
         $('mFirstName').focus();
       } catch (err) {
         if (err?.name !== 'AbortError') {
-          $('iosPasteBox').classList.remove('hidden');
-          $('quickPasteContact').focus();
+          $('iosPasteBox').classList.remove('hidden');$('quickPasteContact').focus();
         }
       }
     });
@@ -209,8 +248,7 @@
 
     function toggleCoachField() {
       const isCoach = $('mCoach').checked;
-      $('coachIdWrap').classList.toggle('hidden', !isCoach);
-      $('mHerbalifeId').required = isCoach;
+      $('coachIdWrap').classList.toggle('hidden', !isCoach);$('mHerbalifeId').required = isCoach;
       if (!isCoach) $('mHerbalifeId').value = '';
     }
 
@@ -235,15 +273,19 @@
       }
       box.innerHTML = state.members.map(m => {
         const sends = Number(m.sendCount || 0);
+        const isEnabled = m.sendEnabled !== false;
         const canClose = !m.familyMember && !m.isCoach && sends >= 3;
         const fullName = getMemberDisplayName(m);
         return `
-          <div class="member-card">
+          <div class="member-card ${isEnabled ? '' : 'is-off'}">
             <div class="member-left">
-              <input type="checkbox" class="sel-cb" data-id="${esc(m.id)}" ${m.selected ? 'checked' : ''} />
+              <input type="checkbox" class="sel-cb" data-id="${esc(m.id)}" ${m.selected && isEnabled ? 'checked' : ''} ${isEnabled ? '' : 'disabled'} />
               <div>
                 <strong>${esc(fullName)}</strong> <span class="sub">(${esc(m.mobile)})</span>
                 <div>
+                  ${isEnabled
+                    ? '<span class="pill" style="background:#d4efe0; color:#114b2f;">Send: ON</span>'
+                    : '<span class="pill" style="background:#f8d7da; color:#842029;">Send: OFF</span>'}
                   ${m.isCoach ? `<span class="pill" style="background:#d4efe0; color:#114b2f;">Coach (${esc(m.herbalifeId)})</span>` : ''}
                   ${m.familyMember ? '<span class="pill">Family Member</span>' : (!m.isCoach ? '<span class="pill">NEW / Guest</span>' : '')}
                   ${m.nastoStart ? '<span class="pill">Nasto Start</span>' : ''}
@@ -254,10 +296,16 @@
                 <div class="mono" style="margin-top:6px;">uname: ${esc(makeUname(m))}</div>
               </div>
             </div>
-            <div class="btn-row" style="margin-top:0;">
-              ${canClose ? `<button type="button" class="btn warn" onclick="setCloseDate('${esc(m.id)}')">Add Closing Date</button>` : ''}
-              <button type="button" class="btn secondary" onclick="editM('${esc(m.id)}')">Edit</button>
-              <button type="button" class="btn danger" onclick="delM('${esc(m.id)}')">Delete</button>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <label class="switch" title="Turn ON/OFF sending Zoom link">
+                <input type="checkbox" class="send-toggle" data-id="${esc(m.id)}" ${isEnabled ? 'checked' : ''} />
+                <span class="slider"></span>
+              </label>
+              <div class="btn-row" style="margin-top:0;">
+                ${canClose ? `<button type="button" class="btn warn" onclick="setCloseDate('${esc(m.id)}')">Add Closing Date</button>` : ''}
+                <button type="button" class="btn secondary" onclick="editM('${esc(m.id)}')">Edit</button>
+                <button type="button" class="btn danger" onclick="delM('${esc(m.id)}')">Delete</button>
+              </div>
             </div>
           </div>
         `;
@@ -266,7 +314,21 @@
       document.querySelectorAll('.sel-cb').forEach(cb => {
         cb.addEventListener('change', () => {
           const item = state.members.find(x => x.id === cb.dataset.id);
-          if (item) { item.selected = cb.checked; save(); }
+          if (item && item.sendEnabled !== false) {
+            item.selected = cb.checked;
+            save();
+          }
+        });
+      });
+
+      document.querySelectorAll('.send-toggle').forEach(tg => {
+        tg.addEventListener('change', async () => {
+          const item = state.members.find(x => x.id === tg.dataset.id);
+          if (!item) return;
+          item.sendEnabled = tg.checked;
+          if (!tg.checked) item.selected = false;
+          await save();
+          renderMembers();
         });
       });
     }
@@ -286,16 +348,14 @@
       $('mFirstName').value = parts.firstName;
       $('mLastName').value = parts.lastName;
       $('mMobile').value = m.mobile;
-      $('mVp').value = m.vp || '';
+      $('mVp').value = m.vp \vert{}\vert{} '';$('mSendEnabled').checked = m.sendEnabled !== false;
       $('mFamily').checked = !!m.familyMember;
       $('mCoach').checked = !!m.isCoach;
       toggleCoachField();
-      $('mHerbalifeId').value = m.herbalifeId || '';
-      $('mNasto').checked = !!m.nastoStart;
+      $('mHerbalifeId').value = m.herbalifeId \vert{}\vert{} '';$('mNasto').checked = !!m.nastoStart;
       $('mCloseFlag').checked = !!m.closingDate;
       $('mCloseDate').value = m.closingDate || '';
-      $('closeDateWrap').classList.toggle('hidden', !m.closingDate);
-      $('cancelEditBtn').classList.remove('hidden');
+      $('closeDateWrap').classList.toggle('hidden', !m.closingDate);$('cancelEditBtn').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -307,11 +367,10 @@
 
     function resetMForm() {
       $('memberForm').reset();
-      $('editId').value = '';
+      $('editId').value = '';$('mSendEnabled').checked = true;
       $('quickPasteContact').value = '';
       toggleCoachField();
-      $('closeDateWrap').classList.add('hidden');
-      $('cancelEditBtn').classList.add('hidden');
+      $('closeDateWrap').classList.add('hidden');$('cancelEditBtn').classList.add('hidden');
     }
 
     $('cancelEditBtn').addEventListener('click', resetMForm);
@@ -322,6 +381,7 @@
       const lastName = $('mLastName').value.trim();
       const fullName = [firstName, lastName].filter(Boolean).join(' ');
       const normalizedMobile = cleanPhone($('mMobile').value);
+      const sendEnabled = $('mSendEnabled').checked;
       const isFam = $('mFamily').checked;
       const isCoach = $('mCoach').checked;
       const herbalifeId = $('mHerbalifeId').value.trim();
@@ -353,6 +413,7 @@
         name: fullName,
         mobile: normalizedMobile,
         vp: $('mVp').value.trim(),
+        sendEnabled,
         familyMember: isFam,
         isCoach,
         herbalifeId: isCoach ? herbalifeId : '',
@@ -360,7 +421,7 @@
         closingDate: $('mCloseFlag').checked ? ($('mCloseDate').value || todayStr()) : (prev?.closingDate || ''),
         sendCount: prev?.sendCount || 0,
         lastSentDate: prev?.lastSentDate || '',
-        selected: prev ? prev.selected : true
+        selected: sendEnabled ? (prev ? prev.selected : true) : false
       };
       const idx = state.members.findIndex(x => x.id === id);
       if (idx >= 0) state.members[idx] = item;
@@ -375,18 +436,4 @@
     });
 
     $('reloadDbMembersBtn').addEventListener('click', async () => {
-      await fetchUserDataFromDb(() => renderMembers());
-    });
-
-    $('toggleSelectBtn').addEventListener('click', () => {
-      const all = state.members.length > 0 && state.members.every(m => m.selected);
-      state.members.forEach(m => { m.selected = !all; });
-      save();
-      renderMembers();
-    });
-
-    renderMembers();
-    fetchUserDataFromDb(() => renderMembers());
-  </script>
-</body>
-</html>
+      await fetchUserDataFrom
