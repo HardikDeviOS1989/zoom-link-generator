@@ -9,12 +9,32 @@
   <link rel="icon" href="data:," />
 </head>
 <body>
+  <div id="bootError" style="display:none; max-width:680px; margin:24px auto; padding:16px; border:1px solid #d97777; background:#fff5f5; color:#7f1d1d; border-radius:10px; font-family:system-ui,sans-serif;"></div>
+
   <script type="module">
+    const showBootError = (msg) => {
+      const el = document.getElementById('bootError');
+      if (!el) return;
+      el.style.display = 'block';
+      el.innerHTML = `<strong>Page Load Error:</strong><br><pre style="white-space:pre-wrap; margin:8px 0 0;">${String(msg)}</pre>`;
+    };
+
+    window.addEventListener('error', (e) => showBootError(e.error?.stack || e.message || e));
+    window.addEventListener('unhandledrejection', (e) => showBootError(e.reason?.stack || e.reason || e));
+
     import {
       state, $, esc, todayStr, cleanPhone, extractZoomUrl,
       makeUname, makePersonalizedUrl, makePersonalizedMsg,
-      save, loadFromCloud, initShell
+      save, initShell
     } from './app.js';
+
+    let fetchUserDataFromDb = null;
+    try {
+      const dbMod = await import('./db.js');
+      fetchUserDataFromDb = dbMod.fetchUserDataFromDb;
+    } catch (e) {
+      console.warn('db.js optional fallback:', e);
+    }
 
     const root = initShell('queue', 'Send Link & WhatsApp Queue');
 
@@ -66,17 +86,16 @@
     let isSinglePreview = false;
     let batchTimer = null;
 
-    $('templateInput').value = state.template;
+    $('templateInput').value = state.template || '';
 
     function getActiveSelectedMembers() {
-      return state.members.filter(m => m.sendEnabled !== false && m.selected);
+      return (state.members || []).filter(m => m.sendEnabled !== false && m.selected);
     }
 
     function getMemberDisplayName(m) {
       const fn = (m.firstName || '').trim();
       const ln = (m.lastName || '').trim();
-      const combined = [fn, ln].filter(Boolean).join(' ');
-      return combined || (m.name || '').trim();
+      return [fn, ln].filter(Boolean).join(' ') || (m.name || '').trim();
     }
 
     function recordSend(member) {
@@ -171,16 +190,13 @@
     });
 
     $('waSendLink').addEventListener('click', () => {
-      if (!isSinglePreview) {
-        setTimeout(() => advanceLoop(true), 300);
-      }
+      if (!isSinglePreview) setTimeout(() => advanceLoop(true), 300);
     });
 
     $('markSentBtn').addEventListener('click', () => advanceLoop(true));
     $('skipBtn').addEventListener('click', () => advanceLoop(false));
     $('stopQueueBtn').addEventListener('click', () => $('queueBox').classList.add('hidden'));
 
-    // --- Batch / Send All Mode ---
     function stopBatchTimer() {
       if (batchTimer) {
         clearInterval(batchTimer);
@@ -272,10 +288,12 @@
     });
 
     checkLinkBox();
-    loadFromCloud(() => {
-      $('templateInput').value = state.template;
-      checkLinkBox();
-    });
+    if (typeof fetchUserDataFromDb === 'function') {
+      fetchUserDataFromDb(() => {
+        $('templateInput').value = state.template || '';
+        checkLinkBox();
+      });
+    }
   </script>
 </body>
 </html>
