@@ -7,10 +7,44 @@
   <title>Sent Link Logs - Wellness Link Studio</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="icon" href="data:," />
+  <style>
+    .date-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #e8f3ec;
+      color: #153c2b;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      margin-top: 14px;
+      margin-bottom: 8px;
+      border-left: 4px solid #1e7e4f;
+    }
+    .date-group-header:first-child {
+      margin-top: 4px;
+    }
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin: 12px 0;
+      padding: 10px;
+      background: #f3f7f4;
+      border: 1px solid #d7e6dc;
+      border-radius: 8px;
+    }
+    .filter-bar input[type="date"] {
+      width: auto;
+      min-width: 160px;
+      margin: 0;
+    }
+  </style>
 </head>
 <body>
   <script type="module">
-    import { state, $, esc, save, initShell } from './app.js';
+    import { state, $, esc, todayStr, save, initShell } from './app.js';
     import { fetchUserDataFromDb } from './db.js';
 
     const root = initShell('logs', 'Sent Link Logs');
@@ -24,26 +58,81 @@
             <button type="button" class="btn danger" id="clearLogsBtn">Clear Logs</button>
           </div>
         </div>
+
+        <div class="filter-bar">
+          <label for="logDateFilter" style="margin:0; font-weight:600;">Filter by Date:</label>
+          <input type="date" id="logDateFilter" />
+          <button type="button" class="btn secondary" id="todayLogsBtn">Today</button>
+          <button type="button" class="btn secondary" id="allLogsBtn">All Dates</button>
+          <span class="pill" id="logsCountBadge" style="margin-left:auto;">0 Sent</span>
+        </div>
+
         <div id="logsList" class="logs-list"></div>
       </div>
     `;
 
     function renderLogs() {
       const box = $('logsList');
-      if (!Array.isArray(state.logs) || !state.logs.length) {
-        box.innerHTML = '<p class="sub">No sent links logged yet.</p>';
+      const allLogs = Array.isArray(state.logs) ? state.logs : [];
+      const selectedDate = $('logDateFilter').value;
+
+      const filtered = selectedDate
+        ? allLogs.filter(l => (l.sentDate || '') === selectedDate)
+        : allLogs;
+
+      $('logsCountBadge').textContent = selectedDate
+        ? `${filtered.length} Sent on ${selectedDate}`
+        : `Total: ${filtered.length} Sent`;
+
+      if (!filtered.length) {
+        box.innerHTML = selectedDate
+          ? `<p class="sub">No sent links found for <strong>${esc(selectedDate)}</strong>.</p>`
+          : '<p class="sub">No sent links logged yet.</p>';
         return;
       }
-      box.innerHTML = state.logs.slice(0, 40).map(l => `
-        <div class="log-card">
-          <div>
-            <strong>${esc(l.memberName)}</strong> <span class="sub">(${esc(l.mobile)} | ${esc(l.sentDate)})</span>
-            <div class="mono">uname: ${esc(l.uname)}</div>
-            <div class="mono">${esc(l.generatedLink)}</div>
+
+      // Group logs by sentDate (latest date first)
+      const grouped = {};
+      for (const l of filtered) {
+        const d = (l.sentDate || 'Unknown Date').trim();
+        if (!grouped[d]) grouped[d] = [];
+        grouped[d].push(l);
+      }
+
+      const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+      box.innerHTML = sortedDates.map(dateKey => {
+        const items = grouped[dateKey];
+        const label = dateKey === todayStr() ? `${dateKey} (Today)` : dateKey;
+        return `
+          <div class="date-group-header">
+            <span>📅 ${esc(label)}</span>
+            <span class="pill" style="background:#fff; color:#153c2b;">${items.length} Sent</span>
           </div>
-        </div>
-      `).join('');
+          ${items.map(l => `
+            <div class="log-card">
+              <div>
+                <strong>${esc(l.memberName)}</strong> <span class="sub">(${esc(l.mobile)})</span>
+                <div class="mono">uname: ${esc(l.uname)}</div>
+                <div class="mono">${esc(l.generatedLink)}</div>
+              </div>
+            </div>
+          `).join('')}
+        `;
+      }).join('');
     }
+
+    $('logDateFilter').addEventListener('change', renderLogs);
+
+    $('todayLogsBtn').addEventListener('click', () => {
+      $('logDateFilter').value = todayStr();
+      renderLogs();
+    });
+
+    $('allLogsBtn').addEventListener('click', () => {
+      $('logDateFilter').value = '';
+      renderLogs();
+    });
 
     $('reloadLogsBtn').addEventListener('click', async () => {
       await fetchUserDataFromDb(() => renderLogs());
