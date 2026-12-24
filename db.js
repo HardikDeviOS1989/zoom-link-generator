@@ -57,7 +57,7 @@ export function getUserDocUrl(docId) {
   return `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(docId)}`;
 }
 
-// Fetch & merge user's members, logs, and profile from all matching docs in 'users' collection
+// Fetch & merge user's members, logs, accBatches, and profile from all matching docs in 'users' collection
 export async function fetchUserDataFromDb(onLoaded) {
   try {
     setCloudBadge('Cloud: Loading...');
@@ -76,6 +76,7 @@ export async function fetchUserDataFromDb(onLoaded) {
     let mergedMembers = Array.isArray(state.members) ? [...state.members] : [];
     let mergedTemplate = state.template;
     let mergedLogs = Array.isArray(state.logs) ? [...state.logs] : [];
+    let mergedAccBatches = (state.accBatches && typeof state.accBatches === 'object') ? { ...state.accBatches } : {};
     let mergedSettings = { ...state.settings };
     let needsBackfill = false;
 
@@ -108,6 +109,7 @@ export async function fetchUserDataFromDb(onLoaded) {
         const t = fromFirestoreValue(fields.template);
         const l = fromFirestoreValue(fields.logs);
         const s = fromFirestoreValue(fields.settings);
+        const ab = fromFirestoreValue(fields.accBatches);
 
         if (p) {
           mergedProfile = {
@@ -134,6 +136,11 @@ export async function fetchUserDataFromDb(onLoaded) {
 
         if (Array.isArray(l) && l.length > 0 && mergedLogs.length === 0) {
           mergedLogs = l;
+          if (cid !== primaryId) needsBackfill = true;
+        }
+
+        if (ab && typeof ab === 'object' && Object.keys(ab).length > 0) {
+          mergedAccBatches = { ...ab, ...mergedAccBatches };
           if (cid !== primaryId) needsBackfill = true;
         }
 
@@ -179,6 +186,7 @@ export async function fetchUserDataFromDb(onLoaded) {
     state.members = mergedMembers;
     state.template = mergedTemplate || DEFAULT_MSG;
     state.logs = mergedLogs;
+    state.accBatches = mergedAccBatches;
     state.settings = mergedSettings;
 
     saveLocalOnly();
@@ -209,6 +217,7 @@ export async function pushUserDataToDb() {
         members: toFirestoreValue(state.members),
         template: toFirestoreValue(state.template),
         logs: toFirestoreValue(state.logs.slice(0, 200)),
+        accBatches: toFirestoreValue(state.accBatches || {}),
         settings: toFirestoreValue(state.settings),
         updatedAt: toFirestoreValue(new Date().toISOString())
       }
