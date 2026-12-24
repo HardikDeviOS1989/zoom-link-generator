@@ -333,6 +333,7 @@ export function initShell(activeKey, pageTitleText) {
             <a href="members.html" class="nav-link ${activeKey === 'members' ? 'active' : ''}">👥 <span class="hide-when-collapsed">Members &amp; Flags</span></a>
             <a href="profile.html" class="nav-link ${activeKey === 'profile' ? 'active' : ''}">👤 <span class="hide-when-collapsed">Profile &amp; Settings</span></a>
             <a href="logs.html" class="nav-link ${activeKey === 'logs' ? 'active' : ''}">🗂️ <span class="hide-when-collapsed">Sent Link Logs</span></a>
+            <a href="acc-review.html" class="nav-link ${activeKey === 'acc' ? 'active' : ''}">📊 <span class="hide-when-collapsed">A.C.C Review Sheet</span></a>
             <button type="button" id="sidebarLogoutBtn" class="nav-link" style="width:100%; text-align:left; background:transparent; border:none; cursor:pointer; color:#ffd7d7; font:inherit;">🚪 <span class="hide-when-collapsed">Log Out</span></button>
           </nav>
         </div>
