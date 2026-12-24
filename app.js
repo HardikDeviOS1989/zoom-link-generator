@@ -9,6 +9,7 @@ export const KEYS = {
   template: 'wls_template_v1',
   logs: 'wls_logs_v1',
   settings: 'wls_settings_v1',
+  accBatches: 'wls_acc_batches_v1',
   sidebarCollapsed: 'wls_sidebar_collapsed_v1',
   activeUid: 'wls_last_uid_v1'
 };
@@ -25,6 +26,7 @@ export const state = {
   members: JSON.parse(localStorage.getItem(KEYS.members) || '[]'),
   template: localStorage.getItem(KEYS.template) ?? DEFAULT_MSG,
   logs: JSON.parse(localStorage.getItem(KEYS.logs) || '[]'),
+  accBatches: JSON.parse(localStorage.getItem(KEYS.accBatches) || '{}'),
   settings: {
     familyMode: savedSet?.familyMode !== undefined ? !!savedSet.familyMode : true
   },
@@ -129,9 +131,11 @@ export function logoutUser() {
   state.profile = null;
   state.members = [];
   state.logs = [];
+  state.accBatches = {};
   localStorage.removeItem(KEYS.profile);
   localStorage.removeItem(KEYS.members);
   localStorage.removeItem(KEYS.logs);
+  localStorage.removeItem(KEYS.accBatches);
   localStorage.removeItem(KEYS.activeUid);
   window.location.replace('login.html');
 }
@@ -157,6 +161,7 @@ export function saveLocalOnly() {
   localStorage.setItem(KEYS.members, JSON.stringify(state.members));
   localStorage.setItem(KEYS.template, state.template);
   localStorage.setItem(KEYS.logs, JSON.stringify(state.logs));
+  localStorage.setItem(KEYS.accBatches, JSON.stringify(state.accBatches || {}));
   localStorage.setItem(KEYS.settings, JSON.stringify(state.settings));
   localStorage.setItem(KEYS.sidebarCollapsed, String(!!state.sidebarCollapsed));
 }
@@ -201,6 +206,7 @@ export async function loginUser(mobileInput, passwordInput) {
     let t = null;
     let l = [];
     let s = null;
+    let ab = {};
     let foundAny = false;
     let needsMigrationToCanonical = false;
 
@@ -215,8 +221,9 @@ export async function loginUser(mobileInput, passwordInput) {
       const ct = fromFirestoreValue(fields.template);
       const cl = fromFirestoreValue(fields.logs);
       const cs = fromFirestoreValue(fields.settings);
+      const cab = fromFirestoreValue(fields.accBatches);
 
-      if (cp || (Array.isArray(cm) && cm.length > 0) || (Array.isArray(cl) && cl.length > 0)) {
+      if (cp || (Array.isArray(cm) && cm.length > 0) || (Array.isArray(cl) && cl.length > 0) || (cab && typeof cab === 'object' && Object.keys(cab).length > 0)) {
         foundAny = true;
         if (cid !== uid) needsMigrationToCanonical = true;
       }
@@ -227,6 +234,9 @@ export async function loginUser(mobileInput, passwordInput) {
       if (!t && typeof ct === 'string') t = ct;
       if ((!Array.isArray(l) || l.length === 0) && Array.isArray(cl) && cl.length > 0) l = cl;
       if (!s && cs && typeof cs === 'object') s = cs;
+      if (cab && typeof cab === 'object' && Object.keys(cab).length > 0) {
+        ab = { ...cab, ...ab };
+      }
     }
 
     if (!foundAny) {
@@ -249,6 +259,7 @@ export async function loginUser(mobileInput, passwordInput) {
     state.members = Array.isArray(m) ? m : [];
     state.template = typeof t === 'string' ? t : DEFAULT_MSG;
     state.logs = Array.isArray(l) ? l : [];
+    state.accBatches = ab;
     state.settings = {
       familyMode: s && typeof s === 'object' && s.familyMode !== undefined ? !!s.familyMode : true
     };
@@ -302,6 +313,7 @@ export async function registerNewUser(profileInput) {
     };
     state.members = [];
     state.logs = [];
+    state.accBatches = {};
     state.template = DEFAULT_MSG;
     state.settings = { familyMode: true };
 
