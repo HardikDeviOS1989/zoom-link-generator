@@ -8,38 +8,86 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="icon" href="data:," />
   <style>
-    .acc-header-card {
+    .acc-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .acc-tab-btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #c6dcd0;
+      background: #fff;
+      color: #153c2b;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .acc-tab-btn.active {
+      background: #153c2b;
+      color: #fff;
+      border-color: #153c2b;
+    }
+    .acc-hero {
       background: linear-gradient(135deg, #153c2b 0%, #1e6b45 100%);
       color: #fff;
       padding: 18px;
       border-radius: 14px;
       margin-bottom: 14px;
     }
-    .acc-header-card h2 {
-      margin: 0 0 6px;
+    .acc-hero h2, .acc-hero h3 {
+      margin: 0;
       color: #fff;
     }
-    .acc-meta-grid {
+    .acc-desc {
+      margin-top: 6px;
+      font-size: 14px;
+      color: #dff2e6;
+      white-space: pre-line;
+    }
+    .acc-toolbar {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 10px;
       margin-top: 12px;
     }
-    .acc-meta-grid label {
+    .acc-toolbar label {
+      display: block;
       font-size: 12px;
+      font-weight: 700;
       color: #d9eee0;
       margin-bottom: 4px;
-      display: block;
     }
-    .acc-meta-grid input,
-    .acc-meta-grid select {
-      background: rgba(255,255,255,0.95);
-      color: #153c2b;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-weight: 600;
+    .acc-toolbar select {
       width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: none;
+      background: #fff;
+      color: #153c2b;
+      font-weight: 600;
+    }
+    .acc-member-picker {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 10px;
+      border: 1px solid #d5e5db;
+      border-radius: 10px;
+      background: #f7fbf8;
+    }
+    .acc-member-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #e1ede5;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
     }
     .acc-table-wrap {
       overflow-x: auto;
@@ -50,7 +98,7 @@
     .acc-table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 780px;
+      min-width: 820px;
       font-size: 14px;
     }
     .acc-table th {
@@ -59,53 +107,41 @@
       padding: 10px 8px;
       text-align: center;
       font-weight: 600;
-      position: sticky;
-      top: 0;
     }
     .acc-table th:nth-child(2) {
       text-align: left;
-      min-width: 190px;
+      min-width: 195px;
     }
     .acc-table td {
       border-bottom: 1px solid #e6efe9;
       padding: 6px;
       text-align: center;
     }
-    .acc-table tr:nth-child(even) td {
-      background: #f8fbf9;
-    }
     .acc-table td.act-cell {
       text-align: left;
       font-weight: 600;
-      color: #1a3326;
+      color: #153c2b;
     }
-    .acc-num-input {
-      width: 58px;
+    .acc-num {
+      width: 60px;
       padding: 6px 4px;
       text-align: center;
       border: 1px solid #cfe0d5;
       border-radius: 6px;
-      font-size: 13px;
       font-weight: 600;
     }
-    .acc-num-input:focus {
-      outline: none;
-      border-color: #1e7e4f;
-      box-shadow: 0 0 0 2px rgba(30,126,79,0.18);
-    }
-    .acc-custom-name {
+    .acc-custom {
       width: 100%;
       padding: 6px 8px;
-      border: 1px dashed #b7cfc0;
+      border: 1px dashed #9fc2ac;
       border-radius: 6px;
-      font-size: 13px;
     }
-    .acc-row-total {
-      font-weight: 700;
+    .acc-total-cell {
+      font-weight: 800;
       color: #153c2b;
-      background: #e6f3eb !important;
+      background: #e6f3eb;
     }
-    .acc-summary-grid {
+    .acc-kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px;
@@ -116,38 +152,124 @@
       border: 1px solid #cde3d5;
       border-left: 5px solid #1e7e4f;
       border-radius: 10px;
-      padding: 12px 14px;
+      padding: 12px;
     }
-    .acc-kpi .kpi-label {
+    .acc-kpi .lbl {
       font-size: 12px;
       font-weight: 700;
       color: #3f5d4c;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
     }
     .acc-kpi input {
       margin-top: 6px;
-      font-size: 20px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #c6dcd0;
+      font-size: 18px;
       font-weight: 800;
       color: #153c2b;
-      background: #fff;
-      border: 1px solid #c6dcd0;
-      border-radius: 8px;
-      padding: 6px 10px;
-      width: 100%;
     }
+    .acc-batch-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px;
+      border: 1px solid #dcebe2;
+      border-radius: 10px;
+      background: #fafdfb;
+    }
+    .unsaved-badge {
+      display: inline-block;
+      background: #fff3cd;
+      color: #664d03;
+      border: 1px solid #ffecb5;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 8px;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+        background: #fff;
+      }
+      .print-page {
+        page-break-after: always;
+        padding: 14px;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+      }
+      .print-title {
+        text-align: center;
+        font-size: 20px;
+        font-weight: 800;
+        color: #153c2b;
+        margin-bottom: 4px;
+      }
+      .print-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        border-bottom: 2px solid #153c2b;
+        padding-bottom: 4px;
+      }
+      .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      .print-table th, .print-table td {
+        border: 1px solid #222;
+        padding: 6px;
+        text-align: center;
+      }
+      .print-table th {
+        background: #e6f3eb !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .print-table td:nth-child(2) {
+        text-align: left;
+        font-weight: 600;
+      }
+      .print-footer {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        border: 1px solid #222;
+        padding: 8px 12px;
+        background: #f5f9f6 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+    @page { size: A4 landscape; margin: 10mm; }
   </style>
 </head>
 <body>
   <script type="module">
-    import { state, $, esc, save, initShell } from './app.js';
+    import { state, $, esc, todayStr, save, initShell } from './app.js';
     import { fetchUserDataFromDb } from './db.js';
 
     const root = initShell('acc', 'A.C.C Review Sheet');
 
     const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
     const DAY_LABELS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-
     const DEFAULT_ACTIVITIES = [
       'Goal Reading',
       'Product Use',
@@ -166,26 +288,45 @@
       ''
     ];
 
-    const now = new Date();
-    const MONTHS = [
-      'January','February','March','April','May','June',
-      'July','August','September','October','November','December'
-    ];
+    const LOCAL_KEY = 'wls_acc_batches_v1';
+    let isDirty = false;
 
-    function getStore() {
-      if (!state.accReviews || typeof state.accReviews !== 'object') {
-        state.accReviews = {};
+    function setDirty(flag) {
+      isDirty = !!flag;
+      const badge = $('unsavedBadge');
+      if (badge) badge.classList.toggle('hidden', !isDirty);
+    }
+
+    function ensureStore() {
+      if (!state.accBatches || typeof state.accBatches !== 'object') {
+        try {
+          state.accBatches = JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}');
+        } catch {
+          state.accBatches = {};
+        }
       }
-      return state.accReviews;
+      return state.accBatches;
     }
 
-    function getWeekKey(year, month, week) {
-      return `${year}-${month}-W${week}`;
+    function persistLocalStore() {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(ensureStore()));
+      } catch {}
     }
 
-    function createEmptyEntry(name = '') {
+    function getBatchLabel(b) {
+      const title = (b.title || '').trim();
+      const range = `${b.startDate || '?'} → ${b.endDate || '?'}`;
+      return title ? `${title} (${range})` : range;
+    }
+
+    function getMemberName(m) {
+      return [m.firstName, m.lastName].map(x => (x || '').trim()).filter(Boolean).join(' ') || (m.name || '').trim() || m.mobile;
+    }
+
+    function createEmptySheet(memberName = '') {
       return {
-        name,
+        memberName,
         rows: DEFAULT_ACTIVITIES.map(act => ({
           activity: act,
           mon: '', tue: '', wed: '', thu: '', fri: '', sat: '', sun: ''
@@ -197,89 +338,6 @@
       };
     }
 
-    root.innerHTML = `
-      <div class="acc-header-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-          <div>
-            <h2>📊 A.C.C Review Sheet</h2>
-            <div style="opacity:0.9; font-size:13px;">Weekly activity tracker — auto-calculates row totals &amp; saves to Cloud.</div>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn secondary" id="accReloadBtn">🔄 Reload Cloud</button>
-            <button type="button" class="btn whatsapp" id="accSaveBtn">💾 Save Sheet</button>
-          </div>
-        </div>
-
-        <div class="acc-meta-grid">
-          <div>
-            <label for="accName">NAME</label>
-            <input id="accName" type="text" placeholder="Your Name" />
-          </div>
-          <div>
-            <label for="accYear">YEAR</label>
-            <select id="accYear">
-              <option value="2025">2025</option>
-              <option value="2026" selected>2026</option>
-              <option value="2027">2027</option>
-            </select>
-          </div>
-          <div>
-            <label for="accMonth">MONTH</label>
-            <select id="accMonth">
-              ${MONTHS.map(m => `<option value="${m}" ${m === MONTHS[now.getMonth()] ? 'selected' : ''}>${m}</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <label for="accWeek">WEEK</label>
-            <select id="accWeek">
-              <option value="1">Week 1</option>
-              <option value="2">Week 2</option>
-              <option value="3">Week 3</option>
-              <option value="4">Week 4</option>
-              <option value="5">Week 5</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="acc-table-wrap">
-          <table class="acc-table">
-            <thead>
-              <tr>
-                <th style="width:46px;">No.</th>
-                <th>ACTIVITIES</th>
-                ${DAY_LABELS.map(d => `<th>${d}</th>`).join('')}
-                <th style="width:76px;">TOTAL</th>
-              </tr>
-            </thead>
-            <tbody id="accTableBody"></tbody>
-          </table>
-        </div>
-
-        <div class="acc-summary-grid">
-          <div class="acc-kpi">
-            <div class="kpi-label">LEAD TOTAL</div>
-            <input id="accLeadTotal" type="number" min="0" placeholder="0" />
-          </div>
-          <div class="acc-kpi">
-            <div class="kpi-label">INVITATION TOTAL</div>
-            <input id="accInvitationTotal" type="number" min="0" placeholder="0" />
-          </div>
-          <div class="acc-kpi">
-            <div class="kpi-label">CLOSING TOTAL</div>
-            <input id="accClosingTotal" type="number" min="0" placeholder="0" />
-          </div>
-        </div>
-
-        <div id="accStatus" class="sub" style="margin-top:10px;"></div>
-      </div>
-    `;
-
-    function getCurrentKey() {
-      return getWeekKey($('accYear').value, $('accMonth').value, $('accWeek').value);
-    }
-
     function calcRowTotal(row) {
       return DAYS.reduce((sum, d) => {
         const n = parseFloat(row[d]);
@@ -287,22 +345,333 @@
       }, 0);
     }
 
-    function loadCurrentSheet() {
-      const store = getStore();
-      const key = getCurrentKey();
-      const defaultName = [state.profile?.firstName, state.profile?.lastName].filter(Boolean).join(' ');
-      const entry = store[key] || createEmptyEntry(defaultName);
+    function getTotalWeeks(batch) {
+      const num = Math.max(1, Number(batch.durationNum || 1));
+      return batch.durationUnit === 'months' ? num * 4 : num;
+    }
 
-      $('accName').value = entry.name || defaultName || '';
-      $('accLeadTotal').value = entry.leadTotal ?? '';
-      $('accInvitationTotal').value = entry.invitationTotal ?? '';
-      $('accClosingTotal').value = entry.closingTotal ?? '';
+    function getSheetKey(batchId, memberId, week) {
+      return `${batchId}__${memberId}__W${week}`;
+    }
 
-      const rows = Array.isArray(entry.rows) && entry.rows.length === 15
-        ? entry.rows
-        : createEmptyEntry(defaultName).rows;
+    root.innerHTML = `
+      <div class="acc-tabs">
+        <button type="button" class="acc-tab-btn active" id="tabReviewBtn">📊 Review Sheet</button>
+        <button type="button" class="acc-tab-btn" id="tabSummaryBtn">📈 Batch Summary</button>
+        <button type="button" class="acc-tab-btn" id="tabCreateBtn">➕ Create A.C.C</button>
+      </div>
 
-      $('accTableBody').innerHTML = rows.map((row, idx) => {
+      <!-- TAB 1: REVIEW SHEET -->
+      <div id="reviewSection">
+        <div class="acc-hero">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+            <div>
+              <h2 id="activeAccTitle">A.C.C Review Sheet</h2>
+              <div id="activeAccDesc" class="acc-desc">Create an A.C.C batch in the "Create A.C.C" tab to begin.</div>
+              <div id="activeAccMeta" class="sub" style="color:#cce9d7; margin-top:6px;"></div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn secondary" id="reloadAccBtn">🔄 Reload Cloud</button>
+              <button type="button" class="btn secondary" id="exportWeekPdfBtn">📄 Week PDF</button>
+              <button type="button" class="btn secondary" id="exportAllWeeksPdfBtn">📚 All Weeks PDF</button>
+              <button type="button" class="btn secondary" id="exportCsvBtn">📥 Export CSV</button>
+              <button type="button" class="btn whatsapp" id="saveSheetBtn">💾 Save Sheet</button>
+            </div>
+          </div>
+
+          <div class="acc-toolbar">
+            <div>
+              <label for="accBatchSelect">1. Select A.C.C Batch</label>
+              <select id="accBatchSelect"></select>
+            </div>
+            <div>
+              <label for="accMemberSelect">2. Select Member</label>
+              <select id="accMemberSelect"></select>
+            </div>
+            <div>
+              <label for="accWeekSelect">3. Select Week</label>
+              <select id="accWeekSelect"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="acc-table-wrap">
+            <table class="acc-table">
+              <thead>
+                <tr>
+                  <th style="width:48px;">No.</th>
+                  <th>ACTIVITIES</th>
+                  ${DAY_LABELS.map(d => `<th>${d}</th>`).join('')}
+                  <th style="width:76px;">TOTAL</th>
+                </tr>
+              </thead>
+              <tbody id="accSheetBody"></tbody>
+            </table>
+          </div>
+
+          <div class="acc-kpi-grid">
+            <div class="acc-kpi">
+              <div class="lbl">LEAD TOTAL</div>
+              <input id="kpiLead" type="number" min="0" placeholder="0" />
+            </div>
+            <div class="acc-kpi">
+              <div class="lbl">INVITATION TOTAL</div>
+              <input id="kpiInvitation" type="number" min="0" placeholder="0" />
+            </div>
+            <div class="acc-kpi">
+              <div class="lbl">CLOSING TOTAL</div>
+              <input id="kpiClosing" type="number" min="0" placeholder="0" />
+            </div>
+          </div>
+
+          <div style="margin-top:10px; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+            <span id="sheetSaveStatus" class="sub"></span>
+            <span id="unsavedBadge" class="unsaved-badge hidden">Unsaved changes</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: BATCH SUMMARY -->
+      <div id="summarySection" class="hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <h2 style="margin:0;">📈 Batch Summary &amp; Member Comparison</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn secondary" id="backupJsonBtn">💾 Backup JSON</button>
+              <label class="btn secondary" style="cursor:pointer; margin:0;">
+                📂 Restore JSON
+                <input type="file" id="restoreJsonInput" accept=".json,application/json" style="display:none;" />
+              </label>
+            </div>
+          </div>
+          <div id="summaryBatchTitle" class="sub" style="margin-bottom:10px;"></div>
+          <div class="acc-table-wrap">
+            <table class="acc-table" style="min-width:600px;">
+              <thead>
+                <tr>
+                  <th>No.</th>
+                  <th style="text-align:left;">Member</th>
+                  <th>Weeks Filled</th>
+                  <th>Lead Total</th>
+                  <th>Invitation Total</th>
+                  <th>Closing Total</th>
+                </tr>
+              </thead>
+              <tbody id="summaryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: CREATE A.C.C -->
+      <div id="createSection" class="hidden">
+        <div class="card">
+          <h2 style="margin-top:0;">Create New A.C.C Sheet / Batch</h2>
+          <form id="createAccForm">
+            <div class="grid-2">
+              <div>
+                <label for="accTitle">A.C.C Title (Optional — falls back to Start–End Date)</label>
+                <input id="accTitle" type="text" placeholder="e.g. Jan 2027 Weight Loss A.C.C" />
+              </div>
+              <div class="grid-2" style="margin:0;">
+                <div>
+                  <label for="accDurationNum">Duration *</label>
+                  <input id="accDurationNum" type="number" min="1" max="24" value="4" required />
+                </div>
+                <div>
+                  <label for="accDurationUnit">Unit *</label>
+                  <select id="accDurationUnit">
+                    <option value="weeks" selected>Weeks</option>
+                    <option value="months">Months (approx. 4 wks/mo)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label for="accStartDate">Start Date *</label>
+                <input id="accStartDate" type="date" required />
+              </div>
+              <div>
+                <label for="accEndDate">End Date *</label>
+                <input id="accEndDate" type="date" required />
+              </div>
+            </div>
+
+            <div>
+              <label for="accDescription">Description (Shown below top title)</label>
+              <textarea id="accDescription" rows="3" placeholder="Write A.C.C instructions, daily targets, or notes..."></textarea>
+            </div>
+
+            <div style="margin-top:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                <label style="margin:0;"><strong>Add Members to this A.C.C</strong></label>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn secondary" id="selectAllAccMembersBtn" style="padding:4px 10px; font-size:12px;">Select All</button>
+                  <button type="button" class="btn secondary" id="clearAccMembersBtn" style="padding:4px 10px; font-size:12px;">Clear</button>
+                </div>
+              </div>
+              <div id="accMemberChecklist" class="acc-member-picker"></div>
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="btn primary" id="createAccSubmitBtn">Create A.C.C Batch</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Created A.C.C Batches</h3>
+          <div id="batchListBox" class="member-list"></div>
+        </div>
+      </div>
+
+      <div id="printArea" style="display:none;"></div>
+    `;
+
+    let activeBatchId = '';
+    let activeMemberId = '';
+    let activeWeek = 1;
+
+    function switchTab(tab) {
+      if (isDirty && tab !== 'review') {
+        if (!confirm('You have unsaved changes in the current sheet. Leave without saving?')) return;
+        setDirty(false);
+      }
+      $('tabReviewBtn').classList.toggle('active', tab === 'review');
+      $('tabSummaryBtn').classList.toggle('active', tab === 'summary');
+      $('tabCreateBtn').classList.toggle('active', tab === 'create');
+      $('reviewSection').classList.toggle('hidden', tab !== 'review');
+      $('summarySection').classList.toggle('hidden', tab !== 'summary');
+      $('createSection').classList.toggle('hidden', tab !== 'create');
+
+      if (tab === 'create') {
+        renderMemberChecklist();
+        renderBatchList();
+      } else if (tab === 'summary') {
+        renderSummaryTable();
+      } else {
+        populateBatchSelect();
+        renderReviewSheet();
+      }
+    }
+
+    $('tabReviewBtn').addEventListener('click', () => switchTab('review'));
+    $('tabSummaryBtn').addEventListener('click', () => switchTab('summary'));
+    $('tabCreateBtn').addEventListener('click', () => switchTab('create'));
+
+    function renderMemberChecklist(preselectedIds = null) {
+      const members = Array.isArray(state.members) ? state.members : [];
+      const box = $('accMemberChecklist');
+      if (!members.length) {
+        box.innerHTML = '<div class="sub">No members found. Add members in Members &amp; Flags first.</div>';
+        return;
+      }
+      const selectedSet = new Set(preselectedIds || members.filter(m => m.sendEnabled !== false).map(m => m.id));
+      box.innerHTML = members.map(m => `
+        <label class="acc-member-item">
+          <input type="checkbox" class="acc-m-cb" value="${esc(m.id)}" ${selectedSet.has(m.id) ? 'checked' : ''} />
+          <span><strong>${esc(getMemberName(m))}</strong> <span class="sub">(${esc(m.mobile || '')})</span></span>
+        </label>
+      `).join('');
+    }
+
+    $('selectAllAccMembersBtn').addEventListener('click', () => {
+      document.querySelectorAll('.acc-m-cb').forEach(cb => { cb.checked = true; });
+    });
+    $('clearAccMembersBtn').addEventListener('click', () => {
+      document.querySelectorAll('.acc-m-cb').forEach(cb => { cb.checked = false; });
+    });
+
+    function populateBatchSelect() {
+      const store = ensureStore();
+      const batches = Object.values(store).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      const sel = $('accBatchSelect');
+
+      if (!batches.length) {
+        activeBatchId = '';
+        sel.innerHTML = '<option value="">No A.C.C created yet</option>';
+        $('activeAccTitle').textContent = 'A.C.C Review Sheet';
+        $('activeAccDesc').textContent = 'Switch to "Create A.C.C" tab to create your first batch.';
+        $('activeAccMeta').textContent = '';
+        $('accMemberSelect').innerHTML = '';
+        $('accWeekSelect').innerHTML = '';
+        return;
+      }
+
+      if (!activeBatchId || !store[activeBatchId]) {
+        activeBatchId = batches[0].id;
+      }
+
+      sel.innerHTML = batches.map(b => `<option value="${esc(b.id)}">${esc(getBatchLabel(b))}</option>`).join('');
+      sel.value = activeBatchId;
+      populateMemberAndWeekSelects();
+    }
+
+    function populateMemberAndWeekSelects() {
+      const store = ensureStore();
+      const batch = store[activeBatchId];
+      if (!batch) return;
+
+      const memberIds = Array.isArray(batch.memberIds) ? batch.memberIds : [];
+      const memberOptions = memberIds.map(id => {
+        const m = (state.members || []).find(x => x.id === id);
+        return { id, label: m ? getMemberName(m) : `Member (${id})` };
+      });
+
+      const mSel = $('accMemberSelect');
+      if (!memberOptions.length) {
+        activeMemberId = '';
+        mSel.innerHTML = '<option value="">No members in this A.C.C</option>';
+      } else {
+        if (!activeMemberId || !memberOptions.some(o => o.id === activeMemberId)) {
+          activeMemberId = memberOptions[0].id;
+        }
+        mSel.innerHTML = memberOptions.map(o => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('');
+        mSel.value = activeMemberId;
+      }
+
+      const weekCount = getTotalWeeks(batch);
+      if (activeWeek > weekCount) activeWeek = 1;
+      const wSel = $('accWeekSelect');
+      wSel.innerHTML = Array.from({ length: weekCount }, (_, i) => i + 1)
+        .map(w => `<option value="${w}">Week ${w}</option>`)
+        .join('');
+      wSel.value = String(activeWeek);
+
+      $('activeAccTitle').textContent = (batch.title || '').trim() || `${batch.startDate} → ${batch.endDate}`;
+      $('activeAccDesc').textContent = (batch.description || '').trim() || 'No description provided.';
+      $('activeAccMeta').textContent = `Period: ${batch.startDate} to ${batch.endDate} • Duration: ${batch.durationNum} ${batch.durationUnit} (${weekCount} Weeks) • Members: ${memberOptions.length}`;
+    }
+
+    function renderReviewSheet() {
+      setDirty(false);
+      const store = ensureStore();
+      const batch = store[activeBatchId];
+      const tbody = $('accSheetBody');
+
+      if (!batch || !activeMemberId) {
+        tbody.innerHTML = '<tr><td colspan="10" class="sub" style="padding:18px;">Select or create an A.C.C batch with members to fill the sheet.</td></tr>';
+        $('kpiLead').value = '';
+        $('kpiInvitation').value = '';
+        $('kpiClosing').value = '';
+        $('sheetSaveStatus').textContent = '';
+        return;
+      }
+
+      const memberObj = (state.members || []).find(x => x.id === activeMemberId);
+      const memberName = memberObj ? getMemberName(memberObj) : activeMemberId;
+      const sheets = batch.sheets || {};
+      const key = getSheetKey(activeBatchId, activeMemberId, activeWeek);
+      const sheet = sheets[key] || createEmptySheet(memberName);
+
+      const rows = Array.isArray(sheet.rows) && sheet.rows.length === 15
+        ? sheet.rows
+        : createEmptySheet(memberName).rows;
+
+      tbody.innerHTML = rows.map((row, idx) => {
         const isCustom = idx >= 12;
         const rowTotal = calcRowTotal(row);
         return `
@@ -310,100 +679,402 @@
             <td><strong>${idx + 1}</strong></td>
             <td class="act-cell">
               ${isCustom
-                ? `<input type="text" class="acc-custom-name" data-idx="${idx}" value="${esc(row.activity)}" placeholder="Custom activity..." />`
+                ? `<input type="text" class="acc-custom" data-idx="${idx}" value="${esc(row.activity || '')}" placeholder="Custom activity..." />`
                 : esc(row.activity)}
             </td>
             ${DAYS.map(d => `
               <td>
-                <input type="number" min="0" step="any" class="acc-num-input" data-idx="${idx}" data-day="${d}" value="${esc(row[d])}" placeholder="-" />
+                <input type="number" min="0" step="any" class="acc-num" data-idx="${idx}" data-day="${d}" value="${esc(row[d] ?? '')}" placeholder="-" />
               </td>
             `).join('')}
-            <td class="acc-row-total" id="acc-total-${idx}">${rowTotal}</td>
+            <td class="acc-total-cell" id="row-tot-${idx}">${rowTotal}</td>
           </tr>
         `;
       }).join('');
 
-      document.querySelectorAll('.acc-num-input').forEach(inp => {
+      $('kpiLead').value = sheet.leadTotal ?? '';
+      $('kpiInvitation').value = sheet.invitationTotal ?? '';
+      $('kpiClosing').value = sheet.closingTotal ?? '';
+
+      document.querySelectorAll('.acc-num, .acc-custom').forEach(inp => {
         inp.addEventListener('input', () => {
-          const i = Number(inp.dataset.idx);
-          const sum = DAYS.reduce((acc, d) => {
-            const el = document.querySelector(`.acc-num-input[data-idx="${i}"][data-day="${d}"]`);
-            const v = parseFloat(el?.value);
-            return acc + (Number.isFinite(v) ? v : 0);
-          }, 0);
-          const totalEl = $(`acc-total-${i}`);
-          if (totalEl) totalEl.textContent = sum;
+          setDirty(true);
+          if (inp.classList.contains('acc-num')) {
+            const i = Number(inp.dataset.idx);
+            const sum = DAYS.reduce((acc, d) => {
+              const el = document.querySelector(`.acc-num[data-idx="${i}"][data-day="${d}"]`);
+              const v = parseFloat(el?.value);
+              return acc + (Number.isFinite(v) ? v : 0);
+            }, 0);
+            const cell = $(`row-tot-${i}`);
+            if (cell) cell.textContent = sum;
+          }
         });
       });
 
-      $('accStatus').textContent = entry.updatedAt
-        ? `Last saved: ${entry.updatedAt}`
-        : `New sheet for ${key} — fill values and click Save Sheet.`;
+      $('sheetSaveStatus').textContent = sheet.updatedAt
+        ? `${memberName} • Week ${activeWeek} — Last saved: ${sheet.updatedAt}`
+        : `${memberName} • Week ${activeWeek} — Not saved yet.`;
     }
 
-    function collectSheetData() {
-      const rows = DEFAULT_ACTIVITIES.map((defaultAct, idx) => {
-        const customEl = document.querySelector(`.acc-custom-name[data-idx="${idx}"]`);
-        const obj = { activity: customEl ? customEl.value.trim() : defaultAct };
+    ['kpiLead', 'kpiInvitation', 'kpiClosing'].forEach(id => {
+      $(id).addEventListener('input', () => setDirty(true));
+    });
+
+    function renderSummaryTable() {
+      const store = ensureStore();
+      const batch = store[activeBatchId];
+      const tbody = $('summaryTableBody');
+      if (!batch) {
+        $('summaryBatchTitle').textContent = 'No A.C.C batch selected.';
+        tbody.innerHTML = '<tr><td colspan="6" class="sub" style="padding:14px;">Create an A.C.C batch first.</td></tr>';
+        return;
+      }
+      const totalWeeks = getTotalWeeks(batch);
+      $('summaryBatchTitle').textContent = `Batch: ${getBatchLabel(batch)} • Total Weeks: ${totalWeeks}`;
+      const memberIds = Array.isArray(batch.memberIds) ? batch.memberIds : [];
+      if (!memberIds.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="sub" style="padding:14px;">No members added to this batch.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = memberIds.map((mid, idx) => {
+        const mObj = (state.members || []).find(x => x.id === mid);
+        const mName = mObj ? getMemberName(mObj) : mid;
+        let filled = 0, leads = 0, invs = 0, closes = 0;
+        for (let w = 1; w <= totalWeeks; w++) {
+          const s = (batch.sheets || {})[getSheetKey(activeBatchId, mid, w)];
+          if (s) {
+            filled++;
+            leads += parseFloat(s.leadTotal) || 0;
+            invs += parseFloat(s.invitationTotal) || 0;
+            closes += parseFloat(s.closingTotal) || 0;
+          }
+        }
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td style="text-align:left; font-weight:600;">${esc(mName)}</td>
+            <td>${filled} / ${totalWeeks}</td>
+            <td><strong>${leads}</strong></td>
+            <td><strong>${invs}</strong></td>
+            <td><strong>${closes}</strong></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    $('accBatchSelect').addEventListener('change', e => {
+      if (isDirty && !confirm('Discard unsaved changes and switch batch?')) {
+        e.target.value = activeBatchId;
+        return;
+      }
+      activeBatchId = e.target.value;
+      activeMemberId = '';
+      activeWeek = 1;
+      populateMemberAndWeekSelects();
+      renderReviewSheet();
+    });
+
+    $('accMemberSelect').addEventListener('change', e => {
+      if (isDirty && !confirm('Discard unsaved changes and switch member?')) {
+        e.target.value = activeMemberId;
+        return;
+      }
+      activeMemberId = e.target.value;
+      renderReviewSheet();
+    });
+
+    $('accWeekSelect').addEventListener('change', e => {
+      if (isDirty && !confirm('Discard unsaved changes and switch week?')) {
+        e.target.value = String(activeWeek);
+        return;
+      }
+      activeWeek = Number(e.target.value || 1);
+      renderReviewSheet();
+    });
+
+    $('saveSheetBtn').addEventListener('click', async () => {
+      const store = ensureStore();
+      const batch = store[activeBatchId];
+      if (!batch || !activeMemberId) return alert('Select an A.C.C batch and member first.');
+
+      const memberObj = (state.members || []).find(x => x.id === activeMemberId);
+      const memberName = memberObj ? getMemberName(memberObj) : activeMemberId;
+
+      const rows = DEFAULT_ACTIVITIES.map((defAct, idx) => {
+        const customInp = document.querySelector(`.acc-custom[data-idx="${idx}"]`);
+        const obj = { activity: customInp ? customInp.value.trim() : defAct };
         DAYS.forEach(d => {
-          const el = document.querySelector(`.acc-num-input[data-idx="${idx}"][data-day="${d}"]`);
-          obj[d] = el ? el.value.trim() : '';
+          const inp = document.querySelector(`.acc-num[data-idx="${idx}"][data-day="${d}"]`);
+          obj[d] = inp ? inp.value.trim() : '';
         });
         return obj;
       });
 
-      // Auto-sync Lead / Invitation totals only if user left them blank
-      const invTotalRow = calcRowTotal(rows[2]); // Row 3: Invitation
-      const newGuestTotal = calcRowTotal(rows[6]); // Row 7: New Guest
+      const invRowSum = calcRowTotal(rows[2]);
+      const guestRowSum = calcRowTotal(rows[6]);
 
-      return {
-        name: $('accName').value.trim(),
-        year: $('accYear').value,
-        month: $('accMonth').value,
-        week: $('accWeek').value,
+      const leadTotal = $('kpiLead').value.trim() || (guestRowSum ? String(guestRowSum) : '');
+      const invitationTotal = $('kpiInvitation').value.trim() || (invRowSum ? String(invRowSum) : '');
+      const closingTotal = $('kpiClosing').value.trim();
+
+      if (!batch.sheets || typeof batch.sheets !== 'object') batch.sheets = {};
+      const key = getSheetKey(activeBatchId, activeMemberId, activeWeek);
+      batch.sheets[key] = {
+        memberName,
         rows,
-        leadTotal: $('accLeadTotal').value.trim() || String(newGuestTotal || ''),
-        invitationTotal: $('accInvitationTotal').value.trim() || String(invTotalRow || ''),
-        closingTotal: $('accClosingTotal').value.trim(),
+        leadTotal,
+        invitationTotal,
+        closingTotal,
         updatedAt: new Date().toLocaleString()
       };
-    }
 
-    $('accSaveBtn').addEventListener('click', async () => {
-      const store = getStore();
-      const key = getCurrentKey();
-      const data = collectSheetData();
-      store[key] = data;
-      state.accReviews = store;
-      localStorage.setItem('wls_acc_reviews_v1', JSON.stringify(store));
-
-      $('accSaveBtn').disabled = true;
+      persistLocalStore();
+      $('saveSheetBtn').disabled = true;
       await save();
-      $('accSaveBtn').disabled = false;
+      $('saveSheetBtn').disabled = false;
 
-      $('accLeadTotal').value = data.leadTotal;
-      $('accInvitationTotal').value = data.invitationTotal;
-      $('accStatus').style.color = '#153c2b';
-      $('accStatus').textContent = `Saved (${key}) at ${data.updatedAt} ✅`;
+      setDirty(false);
+      $('kpiLead').value = leadTotal;
+      $('kpiInvitation').value = invitationTotal;
+      $('sheetSaveStatus').textContent = `Saved ${memberName} (Week ${activeWeek}) ✅`;
     });
 
-    $('accReloadBtn').addEventListener('click', async () => {
-      $('accStatus').textContent = 'Loading from cloud...';
+    // --- Export PDF (Week / All Weeks) & CSV ---
+    function buildPrintPageHtml(batch, memberName, weekNum, sheet) {
+      const rows = Array.isArray(sheet?.rows) && sheet.rows.length === 15
+        ? sheet.rows
+        : createEmptySheet(memberName).rows;
+      const title = (batch.title || '').trim() || 'A.C.C Review Sheet';
+
+      return `
+        <div class="print-page">
+          <div class="print-title">${esc(title)}</div>
+          ${batch.description ? `<div style="text-align:center; font-size:12px; color:#444; margin-bottom:8px;">${esc(batch.description)}</div>` : ''}
+          <div class="print-meta">
+            <span>NAME: ${esc(memberName)}</span>
+            <span>PERIOD: ${esc(batch.startDate)} to ${esc(batch.endDate)}</span>
+            <span>WEEK: ${weekNum}</span>
+          </div>
+          <table class="print-table">
+            <thead>
+              <tr>
+                <th style="width:40px;">No.</th>
+                <th style="min-width:180px;">ACTIVITIES</th>
+                ${DAY_LABELS.map(d => `<th>${d}</th>`).join('')}
+                <th style="width:70px;">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${esc(r.activity || '')}</td>
+                  ${DAYS.map(d => `<td>${esc(r[d] || '')}</td>`).join('')}
+                  <td><strong>${calcRowTotal(r)}</strong></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <div class="print-footer">
+            <span>LEAD TOTAL: ${esc(sheet?.leadTotal || '0')}</span>
+            <span>INVITATION TOTAL: ${esc(sheet?.invitationTotal || '0')}</span>
+            <span>CLOSING TOTAL: ${esc(sheet?.closingTotal || '0')}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function triggerPrintHtml(html) {
+      const area = $('printArea');
+      area.style.display = 'block';
+      area.innerHTML = html;
+      setTimeout(() => {
+        window.print();
+        area.style.display = 'none';
+      }, 150);
+    }
+
+    $('exportWeekPdfBtn').addEventListener('click', () => {
+      const batch = ensureStore()[activeBatchId];
+      if (!batch || !activeMemberId) return alert('Select an A.C.C batch and member first.');
+      const mObj = (state.members || []).find(x => x.id === activeMemberId);
+      const mName = mObj ? getMemberName(mObj) : activeMemberId;
+      const sheet = (batch.sheets || {})[getSheetKey(activeBatchId, activeMemberId, activeWeek)] || createEmptySheet(mName);
+      triggerPrintHtml(buildPrintPageHtml(batch, mName, activeWeek, sheet));
+    });
+
+    $('exportAllWeeksPdfBtn').addEventListener('click', () => {
+      const batch = ensureStore()[activeBatchId];
+      if (!batch || !activeMemberId) return alert('Select an A.C.C batch and member first.');
+      const mObj = (state.members || []).find(x => x.id === activeMemberId);
+      const mName = mObj ? getMemberName(mObj) : activeMemberId;
+      const totalWeeks = getTotalWeeks(batch);
+      let html = '';
+      for (let w = 1; w <= totalWeeks; w++) {
+        const sheet = (batch.sheets || {})[getSheetKey(activeBatchId, activeMemberId, w)] || createEmptySheet(mName);
+        html += buildPrintPageHtml(batch, mName, w, sheet);
+      }
+      triggerPrintHtml(html);
+    });
+
+    $('exportCsvBtn').addEventListener('click', () => {
+      const batch = ensureStore()[activeBatchId];
+      if (!batch || !activeMemberId) return alert('Select an A.C.C batch and member first.');
+      const mObj = (state.members || []).find(x => x.id === activeMemberId);
+      const mName = mObj ? getMemberName(mObj) : activeMemberId;
+      const totalWeeks = getTotalWeeks(batch);
+      const lines = [['Week', 'Member', 'No', 'Activity', ...DAY_LABELS, 'Row Total'].join(',')];
+      for (let w = 1; w <= totalWeeks; w++) {
+        const sheet = (batch.sheets || {})[getSheetKey(activeBatchId, activeMemberId, w)] || createEmptySheet(mName);
+        (sheet.rows || []).forEach((r, idx) => {
+          lines.push([
+            `Week ${w}`,
+            `"${mName.replace(/"/g, '""')}"`,
+            idx + 1,
+            `"${(r.activity || '').replace(/"/g, '""')}"`,
+            ...DAYS.map(d => r[d] || ''),
+            calcRowTotal(r)
+          ].join(','));
+        });
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ACC_${mName.replace(/\s+/g, '_')}.csv`;
+      a.click();
+    });
+
+    // --- Backup / Restore JSON ---
+    $('backupJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(ensureStore(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ACC_Backup_${todayStr()}.json`;
+      a.click();
+    });
+
+    $('restoreJsonInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+          state.accBatches = { ...ensureStore(), ...parsed };
+          persistLocalStore();
+          await save();
+          renderSummaryTable();
+          alert('Backup restored & synced!');
+        } catch {
+          alert('Invalid backup JSON file.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // --- Create Batch ---
+    $('createAccForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const title = $('accTitle').value.trim();
+      const durationNum = Math.max(1, Number($('accDurationNum').value || 4));
+      const durationUnit = $('accDurationUnit').value;
+      const startDate = $('accStartDate').value;
+      const endDate = $('accEndDate').value;
+      const description = $('accDescription').value.trim();
+      const memberIds = Array.from(document.querySelectorAll('.acc-m-cb:checked')).map(cb => cb.value);
+
+      if (!startDate || !endDate) return alert('Please select Start Date and End Date.');
+      if (!memberIds.length) return alert('Please select at least one member for this A.C.C.');
+
+      const id = 'acc_' + Date.now();
+      const store = ensureStore();
+      store[id] = {
+        id,
+        title,
+        description,
+        startDate,
+        endDate,
+        durationNum,
+        durationUnit,
+        memberIds,
+        sheets: {},
+        createdAt: new Date().toISOString()
+      };
+
+      persistLocalStore();
+      $('createAccSubmitBtn').disabled = true;
+      await save();
+      $('createAccSubmitBtn').disabled = false;
+
+      $('createAccForm').reset();
+      $('accStartDate').value = todayStr();
+      activeBatchId = id;
+      activeMemberId = memberIds[0];
+      activeWeek = 1;
+
+      alert('A.C.C Batch created!');
+      switchTab('review');
+    });
+
+    function renderBatchList() {
+      const store = ensureStore();
+      const batches = Object.values(store).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      const box = $('batchListBox');
+      if (!batches.length) {
+        box.innerHTML = '<p class="sub">No A.C.C batches created yet.</p>';
+        return;
+      }
+      box.innerHTML = batches.map(b => `
+        <div class="acc-batch-card">
+          <div>
+            <strong>${esc(getBatchLabel(b))}</strong>
+            <div class="sub">${esc(b.description || 'No description')}</div>
+            <div class="pill" style="margin-top:4px;">${b.durationNum} ${esc(b.durationUnit)} • ${(b.memberIds || []).length} Members</div>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button type="button" class="btn secondary open-batch-btn" data-id="${esc(b.id)}">Open Sheet</button>
+            <button type="button" class="btn danger del-batch-btn" data-id="${esc(b.id)}">Delete</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.open-batch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeBatchId = btn.dataset.id;
+          activeMemberId = '';
+          activeWeek = 1;
+          switchTab('review');
+        });
+      });
+
+      document.querySelectorAll('.del-batch-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Delete this A.C.C batch and its saved sheets?')) return;
+          delete store[btn.dataset.id];
+          persistLocalStore();
+          await save();
+          renderBatchList();
+        });
+      });
+    }
+
+    $('reloadAccBtn').addEventListener('click', async () => {
       await fetchUserDataFromDb(() => {
-        const localSaved = JSON.parse(localStorage.getItem('wls_acc_reviews_v1') || '{}');
-        state.accReviews = { ...localSaved, ...(state.accReviews || {}) };
-        loadCurrentSheet();
+        populateBatchSelect();
+        renderReviewSheet();
       });
     });
 
-    ['accYear', 'accMonth', 'accWeek'].forEach(id => {
-      $(id).addEventListener('change', loadCurrentSheet);
+    $('accStartDate').value = todayStr();
+    ensureStore();
+    populateBatchSelect();
+    renderReviewSheet();
+    fetchUserDataFromDb(() => {
+      populateBatchSelect();
+      renderReviewSheet();
     });
-
-    // Initial load (local + cloud merge)
-    state.accReviews = JSON.parse(localStorage.getItem('wls_acc_reviews_v1') || '{}');
-    loadCurrentSheet();
-    fetchUserDataFromDb(() => loadCurrentSheet());
   </script>
 </body>
 </html>
