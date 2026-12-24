@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#153c2b" />
+  <title>A.C.C Review Sheet - Wellness Link Studio</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:," />
+  <style>
+    .acc-header-card {
+      background: linear-gradient(135deg, #153c2b 0%, #1e6b45 100%);
+      color: #fff;
+      padding: 18px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+    .acc-header-card h2 {
+      margin: 0 0 6px;
+      color: #fff;
+    }
+    .acc-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .acc-meta-grid label {
+      font-size: 12px;
+      color: #d9eee0;
+      margin-bottom: 4px;
+      display: block;
+    }
+    .acc-meta-grid input,
+    .acc-meta-grid select {
+      background: rgba(255,255,255,0.95);
+      color: #153c2b;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-weight: 600;
+      width: 100%;
+    }
+    .acc-table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid #d5e5db;
+      background: #fff;
+    }
+    .acc-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      font-size: 14px;
+    }
+    .acc-table th {
+      background: #153c2b;
+      color: #fff;
+      padding: 10px 8px;
+      text-align: center;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+    .acc-table th:nth-child(2) {
+      text-align: left;
+      min-width: 190px;
+    }
+    .acc-table td {
+      border-bottom: 1px solid #e6efe9;
+      padding: 6px;
+      text-align: center;
+    }
+    .acc-table tr:nth-child(even) td {
+      background: #f8fbf9;
+    }
+    .acc-table td.act-cell {
+      text-align: left;
+      font-weight: 600;
+      color: #1a3326;
+    }
+    .acc-num-input {
+      width: 58px;
+      padding: 6px 4px;
+      text-align: center;
+      border: 1px solid #cfe0d5;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .acc-num-input:focus {
+      outline: none;
+      border-color: #1e7e4f;
+      box-shadow: 0 0 0 2px rgba(30,126,79,0.18);
+    }
+    .acc-custom-name {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px dashed #b7cfc0;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .acc-row-total {
+      font-weight: 700;
+      color: #153c2b;
+      background: #e6f3eb !important;
+    }
+    .acc-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .acc-kpi {
+      background: #f3f9f5;
+      border: 1px solid #cde3d5;
+      border-left: 5px solid #1e7e4f;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .acc-kpi .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #3f5d4c;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .acc-kpi input {
+      margin-top: 6px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #153c2b;
+      background: #fff;
+      border: 1px solid #c6dcd0;
+      border-radius: 8px;
+      padding: 6px 10px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <script type="module">
+    import { state, $, esc, save, initShell } from './app.js';
+    import { fetchUserDataFromDb } from './db.js';
+
+    const root = initShell('acc', 'A.C.C Review Sheet');
+
+    const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+    const DAY_LABELS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+    const DEFAULT_ACTIVITIES = [
+      'Goal Reading',
+      'Product Use',
+      'Invitation',
+      'Dignos Call',
+      'Follow Up',
+      'Pipeline',
+      'New Guest',
+      'New Student',
+      'New Coach',
+      'Training/Event',
+      'Talk with My Coach',
+      'P.V.P (personal volume)',
+      '',
+      '',
+      ''
+    ];
+
+    const now = new Date();
+    const MONTHS = [
+      'January','February','March','April','May','June',
+      'July','August','September','October','November','December'
+    ];
+
+    function getStore() {
+      if (!state.accReviews || typeof state.accReviews !== 'object') {
+        state.accReviews = {};
+      }
+      return state.accReviews;
+    }
+
+    function getWeekKey(year, month, week) {
+      return `${year}-${month}-W${week}`;
+    }
+
+    function createEmptyEntry(name = '') {
+      return {
+        name,
+        rows: DEFAULT_ACTIVITIES.map(act => ({
+          activity: act,
+          mon: '', tue: '', wed: '', thu: '', fri: '', sat: '', sun: ''
+        })),
+        leadTotal: '',
+        invitationTotal: '',
+        closingTotal: '',
+        updatedAt: ''
+      };
+    }
+
+    root.innerHTML = `
+      <div class="acc-header-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <h2>📊 A.C.C Review Sheet</h2>
+            <div style="opacity:0.9; font-size:13px;">Weekly activity tracker — auto-calculates row totals &amp; saves to Cloud.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn secondary" id="accReloadBtn">🔄 Reload Cloud</button>
+            <button type="button" class="btn whatsapp" id="accSaveBtn">💾 Save Sheet</button>
+          </div>
+        </div>
+
+        <div class="acc-meta-grid">
+          <div>
+            <label for="accName">NAME</label>
+            <input id="accName" type="text" placeholder="Your Name" />
+          </div>
+          <div>
+            <label for="accYear">YEAR</label>
+            <select id="accYear">
+              <option value="2025">2025</option>
+              <option value="2026" selected>2026</option>
+              <option value="2027">2027</option>
+            </select>
+          </div>
+          <div>
+            <label for="accMonth">MONTH</label>
+            <select id="accMonth">
+              ${MONTHS.map(m => `<option value="${m}" ${m === MONTHS[now.getMonth()] ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label for="accWeek">WEEK</label>
+            <select id="accWeek">
+              <option value="1">Week 1</option>
+              <option value="2">Week 2</option>
+              <option value="3">Week 3</option>
+              <option value="4">Week 4</option>
+              <option value="5">Week 5</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="acc-table-wrap">
+          <table class="acc-table">
+            <thead>
+              <tr>
+                <th style="width:46px;">No.</th>
+                <th>ACTIVITIES</th>
+                ${DAY_LABELS.map(d => `<th>${d}</th>`).join('')}
+                <th style="width:76px;">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody id="accTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="acc-summary-grid">
+          <div class="acc-kpi">
+            <div class="kpi-label">LEAD TOTAL</div>
+            <input id="accLeadTotal" type="number" min="0" placeholder="0" />
+          </div>
+          <div class="acc-kpi">
+            <div class="kpi-label">INVITATION TOTAL</div>
+            <input id="accInvitationTotal" type="number" min="0" placeholder="0" />
+          </div>
+          <div class="acc-kpi">
+            <div class="kpi-label">CLOSING TOTAL</div>
+            <input id="accClosingTotal" type="number" min="0" placeholder="0" />
+          </div>
+        </div>
+
+        <div id="accStatus" class="sub" style="margin-top:10px;"></div>
+      </div>
+    `;
+
+    function getCurrentKey() {
+      return getWeekKey($('accYear').value, $('accMonth').value, $('accWeek').value);
+    }
+
+    function calcRowTotal(row) {
+      return DAYS.reduce((sum, d) => {
+        const n = parseFloat(row[d]);
+        return sum + (Number.isFinite(n) ? n : 0);
+      }, 0);
+    }
+
+    function loadCurrentSheet() {
+      const store = getStore();
+      const key = getCurrentKey();
+      const defaultName = [state.profile?.firstName, state.profile?.lastName].filter(Boolean).join(' ');
+      const entry = store[key] || createEmptyEntry(defaultName);
+
+      $('accName').value = entry.name || defaultName || '';
+      $('accLeadTotal').value = entry.leadTotal ?? '';
+      $('accInvitationTotal').value = entry.invitationTotal ?? '';
+      $('accClosingTotal').value = entry.closingTotal ?? '';
+
+      const rows = Array.isArray(entry.rows) && entry.rows.length === 15
+        ? entry.rows
+        : createEmptyEntry(defaultName).rows;
+
+      $('accTableBody').innerHTML = rows.map((row, idx) => {
+        const isCustom = idx >= 12;
+        const rowTotal = calcRowTotal(row);
+        return `
+          <tr>
+            <td><strong>${idx + 1}</strong></td>
+            <td class="act-cell">
+              ${isCustom
+                ? `<input type="text" class="acc-custom-name" data-idx="${idx}" value="${esc(row.activity)}" placeholder="Custom activity..." />`
+                : esc(row.activity)}
+            </td>
+            ${DAYS.map(d => `
+              <td>
+                <input type="number" min="0" step="any" class="acc-num-input" data-idx="${idx}" data-day="${d}" value="${esc(row[d])}" placeholder="-" />
+              </td>
+            `).join('')}
+            <td class="acc-row-total" id="acc-total-${idx}">${rowTotal}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.acc-num-input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const i = Number(inp.dataset.idx);
+          const sum = DAYS.reduce((acc, d) => {
+            const el = document.querySelector(`.acc-num-input[data-idx="${i}"][data-day="${d}"]`);
+            const v = parseFloat(el?.value);
+            return acc + (Number.isFinite(v) ? v : 0);
+          }, 0);
+          const totalEl = $(`acc-total-${i}`);
+          if (totalEl) totalEl.textContent = sum;
+        });
+      });
+
+      $('accStatus').textContent = entry.updatedAt
+        ? `Last saved: ${entry.updatedAt}`
+        : `New sheet for ${key} — fill values and click Save Sheet.`;
+    }
+
+    function collectSheetData() {
+      const rows = DEFAULT_ACTIVITIES.map((defaultAct, idx) => {
+        const customEl = document.querySelector(`.acc-custom-name[data-idx="${idx}"]`);
+        const obj = { activity: customEl ? customEl.value.trim() : defaultAct };
+        DAYS.forEach(d => {
+          const el = document.querySelector(`.acc-num-input[data-idx="${idx}"][data-day="${d}"]`);
+          obj[d] = el ? el.value.trim() : '';
+        });
+        return obj;
+      });
+
+      // Auto-sync Lead / Invitation totals only if user left them blank
+      const invTotalRow = calcRowTotal(rows[2]); // Row 3: Invitation
+      const newGuestTotal = calcRowTotal(rows[6]); // Row 7: New Guest
+
+      return {
+        name: $('accName').value.trim(),
+        year: $('accYear').value,
+        month: $('accMonth').value,
+        week: $('accWeek').value,
+        rows,
+        leadTotal: $('accLeadTotal').value.trim() || String(newGuestTotal || ''),
+        invitationTotal: $('accInvitationTotal').value.trim() || String(invTotalRow || ''),
+        closingTotal: $('accClosingTotal').value.trim(),
+        updatedAt: new Date().toLocaleString()
+      };
+    }
+
+    $('accSaveBtn').addEventListener('click', async () => {
+      const store = getStore();
+      const key = getCurrentKey();
+      const data = collectSheetData();
+      store[key] = data;
+      state.accReviews = store;
+      localStorage.setItem('wls_acc_reviews_v1', JSON.stringify(store));
+
+      $('accSaveBtn').disabled = true;
+      await save();
+      $('accSaveBtn').disabled = false;
+
+      $('accLeadTotal').value = data.leadTotal;
+      $('accInvitationTotal').value = data.invitationTotal;
+      $('accStatus').style.color = '#153c2b';
+      $('accStatus').textContent = `Saved (${key}) at ${data.updatedAt} ✅`;
+    });
+
+    $('accReloadBtn').addEventListener('click', async () => {
+      $('accStatus').textContent = 'Loading from cloud...';
+      await fetchUserDataFromDb(() => {
+        const localSaved = JSON.parse(localStorage.getItem('wls_acc_reviews_v1') || '{}');
+        state.accReviews = { ...localSaved, ...(state.accReviews || {}) };
+        loadCurrentSheet();
+      });
+    });
+
+    ['accYear', 'accMonth', 'accWeek'].forEach(id => {
+      $(id).addEventListener('change', loadCurrentSheet);
+    });
+
+    // Initial load (local + cloud merge)
+    state.accReviews = JSON.parse(localStorage.getItem('wls_acc_reviews_v1') || '{}');
+    loadCurrentSheet();
+    fetchUserDataFromDb(() => loadCurrentSheet());
+  </script>
+</body>
+</html>
